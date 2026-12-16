@@ -12,6 +12,8 @@
       --border: #cbd5e1;
       --bg: #f1f5f9;
       --text: #1e293b;
+      --danger: #b91c1c;
+      --warning: #b45309;
     }
     * { box-sizing: border-box; }
     body {
@@ -32,11 +34,13 @@
     header p { margin: 3px 0 0; font-size: 0.85rem; opacity: 0.92; }
 
     .nav-bar {
-      max-width: 900px;
+      max-width: 960px;
       margin: 14px auto 0;
       padding: 0 12px;
       display: flex;
       gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
     }
     .nav-btn {
       padding: 9px 16px;
@@ -54,7 +58,7 @@
     }
 
     .container {
-      max-width: 900px;
+      max-width: 960px;
       margin: 12px auto 28px;
       background: white;
       padding: 24px;
@@ -72,6 +76,20 @@
       margin-top: 24px;
     }
     h2:first-child { margin-top: 0; }
+
+    .edit-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
@@ -115,6 +133,44 @@
       cursor: crosshair;
       display: block;
     }
+    .existing-sig-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .existing-sig-box img {
+      max-height: 60px;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+    }
+
+    .existing-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .existing-photo-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .existing-photo-item img {
+      width: 100%;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: white;
+    }
 
     .btn {
       padding: 8px 14px;
@@ -123,6 +179,9 @@
       cursor: pointer;
       font-weight: 600;
       font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     .btn-primary {
       background: var(--pln-blue);
@@ -133,7 +192,13 @@
     .btn-primary:hover { background: var(--pln-dark); }
     .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: #e2e8f0; color: #334155; }
-    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-warning { background: #fef3c7; color: var(--warning); border: 1px solid #fcd34d; }
+    .btn-warning:hover { background: #fde68a; }
+    .btn-danger { background: #fee2e2; color: var(--danger); border: 1px solid #fca5a5; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-print { background: #0f766e; color: white; }
+    .btn-print:hover { background: #115e59; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
 
     .actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
@@ -171,18 +236,38 @@
       color: var(--pln-blue);
       font-weight: 700;
     }
+    .aksi-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .detail-box {
       margin-top: 18px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 16px;
+      padding: 18px;
       background: #f8fafc;
       display: none;
     }
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .detail-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .detail-photos {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
       margin-top: 10px;
     }
     .detail-photos img, .sig-preview {
@@ -192,6 +277,124 @@
       background: white;
     }
     .sig-preview { max-height: 90px; }
+
+    /* Area cetak resmi (tersembunyi di layar, muncul saat print) */
+    #printArea {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: white !important;
+        color: #000 !important;
+        font-size: 11pt;
+      }
+      header, .nav-bar, .container, #statusMsg, .no-print {
+        display: none !important;
+      }
+      #printArea {
+        display: block !important;
+        padding: 10px 16px;
+      }
+      .print-kop {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2.5px solid #000;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+      .print-kop-left h2 {
+        margin: 0;
+        font-size: 13pt;
+        color: #000;
+        border: none;
+        padding: 0;
+      }
+      .print-kop-left p {
+        margin: 2px 0 0;
+        font-size: 10pt;
+        font-weight: 600;
+      }
+      .print-kop-right {
+        text-align: right;
+        font-size: 9.5pt;
+      }
+      .print-title {
+        text-align: center;
+        margin: 14px 0 16px;
+      }
+      .print-title h1 {
+        margin: 0;
+        font-size: 14pt;
+        text-decoration: underline;
+        letter-spacing: 1px;
+      }
+      .print-title p {
+        margin: 4px 0 0;
+        font-size: 10.5pt;
+        font-weight: 600;
+      }
+      .print-meta-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 14px;
+        font-size: 10.5pt;
+      }
+      .print-meta-table td {
+        border: none;
+        padding: 3px 6px;
+        vertical-align: top;
+      }
+      .print-uraian {
+        white-space: pre-line;
+        line-height: 1.5;
+        margin: 10px 0 18px;
+        font-size: 10.5pt;
+      }
+      .print-ttd-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+        margin-top: 20px;
+        page-break-inside: avoid;
+      }
+      .print-ttd-card {
+        border: 1px solid #444;
+        padding: 10px;
+        text-align: center;
+        border-radius: 4px;
+        font-size: 10pt;
+      }
+      .print-ttd-card img {
+        max-height: 75px;
+        max-width: 160px;
+        margin: 8px auto;
+        display: block;
+      }
+      .print-foto-section {
+        margin-top: 22px;
+        page-break-before: auto;
+      }
+      .print-foto-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .print-foto-item {
+        border: 1px solid #666;
+        padding: 6px;
+        text-align: center;
+        page-break-inside: avoid;
+        font-size: 9pt;
+      }
+      .print-foto-item img {
+        width: 100%;
+        max-height: 210px;
+        object-fit: contain;
+      }
+    }
   </style>
 </head>
 <body>
@@ -207,10 +410,19 @@
 </div>
 
 <div class="container">
-  <!-- TAB 1: BUAT BERITA ACARA -->
+  <!-- TAB 1: BUAT / EDIT BERITA ACARA -->
   <div id="panelBuat" class="tab-panel active">
+    <div id="editBanner" class="edit-banner">
+      <div>
+        <strong>Mode Edit Berita Acara:</strong> <span id="editNomorLabel">-</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEditMode()">Batal Edit</button>
+    </div>
+
     <form id="baForm">
-      <h2>Buat Berita Acara</h2>
+      <input type="hidden" id="editRow" value="">
+
+      <h2 id="formHeading">Buat Berita Acara</h2>
       <div class="grid-2">
         <div class="form-group">
           <label for="ultg">Unit Layanan (ULTG)</label>
@@ -253,8 +465,12 @@
       <button type="button" class="btn btn-secondary" onclick="addSigner()">+ Tambah Penandatangan</button>
 
       <h2>Dokumentasi Foto</h2>
+      <div id="existingPhotosWrap" style="display:none; margin-bottom:12px;">
+        <label>Foto Tersimpan Saat Ini (centang/hapus jika ingin melepas foto lama)</label>
+        <div id="existingPhotosGrid" class="existing-photo-grid"></div>
+      </div>
       <div class="form-group">
-        <label for="fotos">Pilih Foto (maksimal 20 foto)</label>
+        <label for="fotos">Tambah Foto Baru (total maksimal 20 foto)</label>
         <input type="file" id="fotos" accept="image/*" multiple>
         <div class="note">Foto dikompres otomatis sebelum dikirim ke Google Drive.</div>
       </div>
@@ -304,14 +520,22 @@
     </div>
 
     <div id="detailBox" class="detail-box">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="detail-header">
         <h3 id="detailTitle" style="margin:0; color:var(--pln-blue);">Detail Berita Acara</h3>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeDetail()">Tutup</button>
+        <div class="detail-actions">
+          <button type="button" id="detailPrintBtn" class="btn btn-print btn-sm" onclick="cetakDetailAktif()">Cetak BA</button>
+          <button type="button" id="detailEditBtn" class="btn btn-warning btn-sm" onclick="editDetailAktif()">Edit</button>
+          <button type="button" id="detailDeleteBtn" class="btn btn-danger btn-sm" onclick="hapusDetailAktif()">Hapus</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeDetail()">Tutup</button>
+        </div>
       </div>
       <div id="detailContent" style="margin-top:12px;"></div>
     </div>
   </div>
 </div>
+
+<!-- AREA CETAK RESMI -->
+<div id="printArea"></div>
 
 <script>
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzd-4ZFcxdA52y-khGSW_ISaIA4-0uQrwos3CYbmwqSmq8Ky6kFUWQ6iWIt9Wf6jOLJRQ/exec';
@@ -319,6 +543,8 @@
   let riwayatCache = [];
   let masterUserCache = [];
   let signerCount = 0;
+  let activeDetailData = null;
+  let existingPhotosState = [];
 
   document.getElementById('tanggal').valueAsDate = new Date();
   updateHeaderUltg();
@@ -382,6 +608,8 @@
 
     if (!isBuat) {
       loadRiwayat();
+    } else {
+      setTimeout(resizeAllCanvases, 50);
     }
   }
 
@@ -464,7 +692,7 @@
     const statusEl = document.getElementById('masterUserStatus');
     statusEl.textContent = 'Memuat data MasterUser...';
     try {
-      const res = await fetch(`${SCRIPT_URL}?action=masterUser`);
+      const res = await fetch(`${SCRIPT_URL}?action=masteruser`);
       const json = await res.json();
       if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat MasterUser.');
 
@@ -485,13 +713,28 @@
     }
   }
 
-  function addSigner() {
+  function addSigner(initialData = null) {
     signerCount++;
     const id = signerCount;
     const container = document.getElementById('signersContainer');
     const div = document.createElement('div');
     div.className = 'signer-card';
     div.id = `signer-${id}`;
+
+    const initNama = initialData ? String(initialData.nama || '').trim() : '';
+    const initJabatan = initialData ? String(initialData.jabatan || '').trim() : '';
+    const initSigId = initialData ? String(initialData.id || '').trim() : '';
+    const initSigNamaFile = initialData ? String(initialData.namaFile || '').trim() : '';
+    const initSigPreview = initialData && initialData.data ? String(initialData.data) : '';
+
+    const matchedUser = initNama
+      ? getFilteredMasterUsers().find(u => String(u.nama || '').trim() === initNama) ||
+        masterUserCache.find(u => String(u.nama || '').trim() === initNama)
+      : null;
+
+    const isManualInit = Boolean(initNama && !matchedUser);
+    const selectHtml = buildMasterUserOptions(matchedUser ? matchedUser.nama : '', isManualInit);
+
     div.innerHTML = `
       <div class="signer-header">
         <span>Penandatangan ${id}</span>
@@ -501,27 +744,47 @@
         <div class="form-group">
           <label>Nama (sesuai ULTG di MasterUser)</label>
           <select class="sig-nama-select" onchange="onSelectSignerNama(${id})">
-            ${buildMasterUserOptions()}
+            ${selectHtml}
           </select>
-          <input type="text" class="sig-nama" placeholder="Ketik nama lengkap manual" style="display:none; margin-top:8px;" required>
+          <input type="text" class="sig-nama" value="${escapeHtml(initNama)}" placeholder="Ketik nama lengkap manual" style="display:${isManualInit ? 'block' : 'none'}; margin-top:8px;" required>
           <div class="note">Pilih nama dulu, jabatan akan mengikuti otomatis.</div>
         </div>
         <div class="form-group">
           <label>Jabatan</label>
-          <input type="text" class="sig-jabatan" placeholder="Otomatis terisi sesuai kolom jabatan" required>
+          <input type="text" class="sig-jabatan" value="${escapeHtml(initJabatan)}" placeholder="Otomatis terisi sesuai kolom jabatan" required>
         </div>
       </div>
       <div class="form-group" style="margin-bottom:0;">
         <label>Tanda Tangan</label>
+        <input type="hidden" class="sig-existing-id" value="${escapeHtml(initSigId)}">
+        <input type="hidden" class="sig-existing-namafile" value="${escapeHtml(initSigNamaFile)}">
         <canvas id="canvas-${id}" class="sig-pad"></canvas>
         <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="clearCanvas(${id})">Hapus Coretan</button>
           <input type="file" accept="image/*" onchange="uploadSigImage(event, ${id})" style="font-size:0.8rem;">
         </div>
+        ${initSigId ? `
+          <div class="existing-sig-box" id="existingSigBox-${id}">
+            <div style="display:flex; align-items:center; gap:10px;">
+              ${initSigPreview ? `<img src="${initSigPreview}" alt="TTD Tersimpan">` : '<span class="note">TTD tersimpan di Drive</span>'}
+              <span class="note">TTD lama tersimpan (akan diganti jika Anda menggambar / upload TTD baru).</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearExistingSig(${id})">Lepas TTD Lama</button>
+          </div>
+        ` : ''}
       </div>
     `;
     container.appendChild(div);
     initCanvas(`canvas-${id}`);
+  }
+
+  function clearExistingSig(id) {
+    const card = document.getElementById(`signer-${id}`);
+    if (!card) return;
+    card.querySelector('.sig-existing-id').value = '';
+    card.querySelector('.sig-existing-namafile').value = '';
+    const box = document.getElementById(`existingSigBox-${id}`);
+    if (box) box.remove();
   }
 
   function removeSigner(id) {
@@ -556,6 +819,25 @@
     canvas.addEventListener('touchstart', start, { passive: false });
     canvas.addEventListener('touchmove', move, { passive: false });
     canvas.addEventListener('touchend', end);
+  }
+
+  function resizeAllCanvases() {
+    document.querySelectorAll('canvas.sig-pad').forEach(canvas => {
+      const targetW = canvas.offsetWidth || 600;
+      if (targetW > 0 && canvas.width !== targetW) {
+        const temp = document.createElement('canvas');
+        temp.width = canvas.width;
+        temp.height = canvas.height;
+        temp.getContext('2d').drawImage(canvas, 0, 0);
+        canvas.width = targetW;
+        canvas.height = 140;
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#000';
+        ctx.drawImage(temp, 0, 0);
+      }
+    });
   }
 
   function clearCanvas(id) {
@@ -624,19 +906,98 @@
     }
   }
 
+  function renderExistingPhotos() {
+    const wrap = document.getElementById('existingPhotosWrap');
+    const grid = document.getElementById('existingPhotosGrid');
+    if (!existingPhotosState.length) {
+      wrap.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+    wrap.style.display = 'block';
+    grid.innerHTML = existingPhotosState.map((f, idx) => `
+      <div class="existing-photo-item">
+        ${f.data ? `<img src="${f.data}" alt="${escapeHtml(f.nama || 'Foto')}">` : '<div class="note" style="height:90px; display:flex; align-items:center; justify-content:center;">Foto Drive</div>'}
+        <div class="note" style="word-break:break-word;">${escapeHtml(f.nama || `Foto ${idx + 1}`)}</div>
+        <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;" onclick="removeExistingPhoto(${idx})">Hapus</button>
+      </div>
+    `).join('');
+  }
+
+  function removeExistingPhoto(idx) {
+    existingPhotosState.splice(idx, 1);
+    renderExistingPhotos();
+  }
+
+  function enterEditMode(detailObj) {
+    const rowNum = Number(detailObj.row);
+    document.getElementById('editRow').value = String(rowNum);
+    document.getElementById('editBanner').style.display = 'flex';
+    document.getElementById('editNomorLabel').textContent = `${detailObj.nomor} (Baris #${rowNum})`;
+    document.getElementById('formHeading').textContent = 'Edit Berita Acara';
+    document.getElementById('submitBtn').textContent = 'Simpan Perubahan BA';
+
+    document.getElementById('ultg').value = detailObj.ultg || 'ULTG MADIUN';
+    document.getElementById('tanggal').value = detailObj.tanggal || '';
+    document.getElementById('lokasi').value = detailObj.lokasi || '';
+    document.getElementById('jenis').value = detailObj.jenis || '';
+
+    const kalimatPenutup = 'Demikian berita acara ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.';
+    const rawUraian = String(detailObj.uraian || '');
+    document.getElementById('uraian').value = rawUraian.replace(/\n*\s*Demikian berita acara ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya\.?\s*$/i, '').trim() || rawUraian;
+    document.getElementById('keterangan').value = detailObj.keterangan || '';
+    document.getElementById('fotos').value = '';
+
+    existingPhotosState = Array.isArray(detailObj.foto)
+      ? detailObj.foto.map(f => ({
+          id: f.id || '',
+          nama: f.nama || '',
+          url: f.url || '',
+          data: f.data || ''
+        }))
+      : [];
+    renderExistingPhotos();
+
+    updateHeaderUltg();
+    updateMasterUserStatusText();
+
+    document.getElementById('signersContainer').innerHTML = '';
+    signerCount = 0;
+    const ttdList = Array.isArray(detailObj.ttd) && detailObj.ttd.length ? detailObj.ttd : [{}, {}];
+    ttdList.forEach(t => addSigner(t));
+
+    document.getElementById('statusMsg').style.display = 'none';
+    switchTab('buat');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEditMode() {
+    document.getElementById('editRow').value = '';
+    document.getElementById('editBanner').style.display = 'none';
+    document.getElementById('editNomorLabel').textContent = '-';
+    document.getElementById('formHeading').textContent = 'Buat Berita Acara';
+    document.getElementById('submitBtn').textContent = 'Simpan Berita Acara';
+    existingPhotosState = [];
+    renderExistingPhotos();
+    resetForm(true);
+  }
+
   document.getElementById('baForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('submitBtn');
     const statusMsg = document.getElementById('statusMsg');
+    const editRowVal = Number(document.getElementById('editRow').value || 0);
+    const isEdit = Number.isInteger(editRowVal) && editRowVal >= 2;
 
     const fotoInput = document.getElementById('fotos');
-    if (fotoInput.files.length > 20) {
-      alert('Maksimal 20 foto yang dapat diunggah.');
+    const totalFoto = existingPhotosState.length + fotoInput.files.length;
+    if (totalFoto > 20) {
+      alert(`Total foto maksimal 20 (saat ini ${existingPhotosState.length} foto lama + ${fotoInput.files.length} foto baru).`);
       return;
     }
 
     btn.disabled = true;
-    btn.textContent = 'Mengompres & Menyimpan...';
+    btn.textContent = isEdit ? 'Menyimpan Perubahan...' : 'Mengompres & Menyimpan...';
     statusMsg.style.display = 'none';
 
     try {
@@ -648,14 +1009,25 @@
         const nama = manualNama || selectedNama;
         const jabatan = card.querySelector('.sig-jabatan').value.trim();
         const canvas = card.querySelector('canvas');
+        const existingId = card.querySelector('.sig-existing-id') ? card.querySelector('.sig-existing-id').value.trim() : '';
+        const existingNamaFile = card.querySelector('.sig-existing-namafile') ? card.querySelector('.sig-existing-namafile').value.trim() : '';
+
+        const hasNewCanvas = !isCanvasBlank(canvas);
         ttd.push({
           jabatan,
           nama,
-          data: isCanvasBlank(canvas) ? '' : canvas.toDataURL('image/png')
+          data: hasNewCanvas ? canvas.toDataURL('image/png') : '',
+          id: hasNewCanvas ? '' : existingId,
+          namaFile: hasNewCanvas ? '' : existingNamaFile
         });
       });
 
-      const foto = [];
+      const foto = existingPhotosState.map(f => ({
+        id: f.id,
+        nama: f.nama,
+        url: f.url
+      }));
+
       for (let file of fotoInput.files) {
         const compressed = await compressImage(file);
         foto.push({ data: compressed, nama: file.name });
@@ -678,14 +1050,32 @@
         foto
       };
 
-      const result = await postToGas({ action: 'simpan', data: payload });
+      if (isEdit) {
+        payload.row = editRowVal;
+      }
+
+      const result = await postToGas({
+        action: isEdit ? 'update' : 'simpan',
+        data: payload
+      });
 
       statusMsg.style.display = 'block';
       if (result.sukses) {
         statusMsg.style.background = '#dcfce7';
         statusMsg.style.color = '#166534';
         statusMsg.textContent = result.pesan || `Berhasil disimpan! Nomor BA: ${result.nomor}`;
+
+        document.getElementById('editRow').value = '';
+        document.getElementById('editBanner').style.display = 'none';
+        document.getElementById('editNomorLabel').textContent = '-';
+        document.getElementById('formHeading').textContent = 'Buat Berita Acara';
+        existingPhotosState = [];
+        renderExistingPhotos();
         resetForm(false);
+
+        if (isEdit) {
+          switchTab('riwayat');
+        }
       } else {
         throw new Error(result.pesan || 'Gagal menyimpan data.');
       }
@@ -695,12 +1085,21 @@
       statusMsg.style.color = '#991b1b';
       statusMsg.textContent = 'Gagal menyimpan: ' + err.message;
     } finally {
+      const stillEdit = Number(document.getElementById('editRow').value || 0) >= 2;
       btn.disabled = false;
-      btn.textContent = 'Simpan Berita Acara';
+      btn.textContent = stillEdit ? 'Simpan Perubahan BA' : 'Simpan Berita Acara';
     }
   });
 
   function resetForm(clearMessage = true) {
+    document.getElementById('editRow').value = '';
+    document.getElementById('editBanner').style.display = 'none';
+    document.getElementById('editNomorLabel').textContent = '-';
+    document.getElementById('formHeading').textContent = 'Buat Berita Acara';
+    document.getElementById('submitBtn').textContent = 'Simpan Berita Acara';
+    existingPhotosState = [];
+    renderExistingPhotos();
+
     document.getElementById('baForm').reset();
     document.getElementById('tanggal').valueAsDate = new Date();
     handleUltgChange();
@@ -754,9 +1153,23 @@
         <td>${escapeHtml(item.lokasi)}</td>
         <td>${escapeHtml(item.jenis)}</td>
         <td>${Number(item.jumlahFoto || 0)}</td>
-        <td><button type="button" class="btn btn-secondary btn-sm" onclick="lihatDetail(${item.row})">Detail</button></td>
+        <td>
+          <div class="aksi-group">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="lihatDetail(${item.row})">Detail</button>
+            <button type="button" class="btn btn-warning btn-sm" onclick="mulaiEditDariBaris(${item.row})">Edit</button>
+            <button type="button" class="btn btn-print btn-sm" onclick="cetakDariBaris(${item.row})">Cetak</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(${item.row}, '${escapeAttr(item.nomor)}')">Hapus</button>
+          </div>
+        </td>
       </tr>
     `).join('');
+  }
+
+  async function fetchDetailByRow(row) {
+    const res = await fetch(`${SCRIPT_URL}?action=detail&row=${encodeURIComponent(row)}`);
+    const json = await res.json();
+    if (!json.sukses) throw new Error(json.pesan || 'Gagal mengambil detail.');
+    return json.data;
   }
 
   async function lihatDetail(row) {
@@ -766,12 +1179,11 @@
     box.style.display = 'block';
     title.textContent = 'Memuat Detail BA...';
     content.innerHTML = 'Mengambil data & lampiran dari Google Drive...';
+    activeDetailData = null;
 
     try {
-      const res = await fetch(`${SCRIPT_URL}?action=detail&row=${encodeURIComponent(row)}`);
-      const json = await res.json();
-      if (!json.sukses) throw new Error(json.pesan || 'Gagal mengambil detail.');
-      const d = json.data;
+      const d = await fetchDetailByRow(row);
+      activeDetailData = d;
 
       title.textContent = `Detail: ${d.nomor} (${d.ultg})`;
 
@@ -806,8 +1218,167 @@
     }
   }
 
+  async function mulaiEditDariBaris(row) {
+    const statusEl = document.getElementById('riwayatStatus');
+    const prevText = statusEl.textContent;
+    statusEl.textContent = `Menyiapkan data baris #${row} untuk diedit...`;
+    try {
+      const d = await fetchDetailByRow(row);
+      statusEl.textContent = prevText;
+      enterEditMode(d);
+    } catch (err) {
+      statusEl.textContent = prevText;
+      alert('Gagal memuat data untuk diedit: ' + err.message);
+    }
+  }
+
+  function editDetailAktif() {
+    if (!activeDetailData) return;
+    enterEditMode(activeDetailData);
+  }
+
+  function renderPrintDocument(d) {
+    const printArea = document.getElementById('printArea');
+    const ttdList = Array.isArray(d.ttd) ? d.ttd : [];
+    const fotoList = Array.isArray(d.foto) ? d.foto : [];
+
+    const ttdCardsHtml = ttdList.map(t => `
+      <div class="print-ttd-card">
+        <div style="font-weight:700;">${escapeHtml(t.jabatan || '-')}</div>
+        <div style="min-height:80px; display:flex; align-items:center; justify-content:center;">
+          ${t.data ? `<img src="${t.data}" alt="TTD">` : '<span style="color:#64748b; font-style:italic;">(Tanda tangan)</span>'}
+        </div>
+        <div style="font-weight:700; text-decoration:underline;">${escapeHtml(t.nama || '-')}</div>
+      </div>
+    `).join('');
+
+    const fotoCardsHtml = fotoList.map((f, idx) => `
+      <div class="print-foto-item">
+        ${f.data ? `<img src="${f.data}" alt="${escapeHtml(f.nama || `Foto ${idx + 1}`)}">` : '<div style="padding:30px;">Gambar tidak tersedia</div>'}
+        <div style="margin-top:4px;">${escapeHtml(f.nama || `Dokumentasi ${idx + 1}`)}</div>
+      </div>
+    `).join('');
+
+    printArea.innerHTML = `
+      <div class="print-kop">
+        <div class="print-kop-left">
+          <h2>PT PLN (PERSERO)</h2>
+          <p>UPT MADIUN | ${escapeHtml(d.ultg || 'ULTG MADIUN')}</p>
+        </div>
+        <div class="print-kop-right">
+          <div><strong>No. BA:</strong> ${escapeHtml(d.nomor || '-')}</div>
+          <div><strong>Tanggal:</strong> ${escapeHtml(d.tanggal || '-')}</div>
+        </div>
+      </div>
+
+      <div class="print-title">
+        <h1>BERITA ACARA</h1>
+        <p>Nomor: ${escapeHtml(d.nomor || '-')}</p>
+      </div>
+
+      <table class="print-meta-table">
+        <tr>
+          <td style="width:150px;"><strong>Unit Layanan (ULTG)</strong></td>
+          <td style="width:14px;">:</td>
+          <td>${escapeHtml(d.ultg || '-')}</td>
+        </tr>
+        <tr>
+          <td><strong>Tanggal</strong></td>
+          <td>:</td>
+          <td>${escapeHtml(d.tanggal || '-')}</td>
+        </tr>
+        <tr>
+          <td><strong>Lokasi / Gardu Induk</strong></td>
+          <td>:</td>
+          <td>${escapeHtml(d.lokasi || '-')}</td>
+        </tr>
+        <tr>
+          <td><strong>Jenis Kegiatan</strong></td>
+          <td>:</td>
+          <td>${escapeHtml(d.jenis || '-')}</td>
+        </tr>
+        ${d.keterangan ? `
+        <tr>
+          <td><strong>Keterangan</strong></td>
+          <td>:</td>
+          <td>${escapeHtml(d.keterangan)}</td>
+        </tr>
+        ` : ''}
+      </table>
+
+      <div><strong>Uraian Pelaksanaan:</strong></div>
+      <div class="print-uraian">${escapeHtml(d.uraian || '')}</div>
+
+      ${ttdCardsHtml ? `
+        <div><strong>Penandatangan:</strong></div>
+        <div class="print-ttd-grid">${ttdCardsHtml}</div>
+      ` : ''}
+
+      ${fotoCardsHtml ? `
+        <div class="print-foto-section">
+          <div><strong>Dokumentasi Foto (${fotoList.length}):</strong></div>
+          <div class="print-foto-grid">${fotoCardsHtml}</div>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  async function cetakDariBaris(row) {
+    const statusEl = document.getElementById('riwayatStatus');
+    const prevText = statusEl.textContent;
+    statusEl.textContent = `Menyiapkan dokumen cetak BA baris #${row}...`;
+    try {
+      const d = await fetchDetailByRow(row);
+      activeDetailData = d;
+      statusEl.textContent = prevText;
+      renderPrintDocument(d);
+      setTimeout(() => window.print(), 150);
+    } catch (err) {
+      statusEl.textContent = prevText;
+      alert('Gagal menyiapkan cetak BA: ' + err.message);
+    }
+  }
+
+  function cetakDetailAktif() {
+    if (!activeDetailData) return;
+    renderPrintDocument(activeDetailData);
+    setTimeout(() => window.print(), 150);
+  }
+
+  async function hapusBaris(row, nomorBA) {
+    const label = nomorBA ? `Berita Acara "${nomorBA}"` : `data baris #${row}`;
+    if (!confirm(`Yakin ingin menghapus ${label} beserta file lampirannya di Google Drive?`)) {
+      return;
+    }
+
+    const statusEl = document.getElementById('riwayatStatus');
+    statusEl.textContent = `Menghapus ${label}...`;
+
+    try {
+      const res = await postToGas({ action: 'hapus', row: Number(row) });
+      if (!res.sukses) throw new Error(res.pesan || 'Gagal menghapus data.');
+      if (activeDetailData && Number(activeDetailData.row) === Number(row)) {
+        closeDetail();
+      }
+      if (Number(document.getElementById('editRow').value || 0) === Number(row)) {
+        cancelEditMode();
+      }
+      alert(res.pesan || 'Data berhasil dihapus.');
+      await loadRiwayat();
+    } catch (err) {
+      alert('Gagal menghapus: ' + err.message);
+      await loadRiwayat();
+    }
+  }
+
+  function hapusDetailAktif() {
+    if (!activeDetailData) return;
+    hapusBaris(activeDetailData.row, activeDetailData.nomor);
+  }
+
   function closeDetail() {
     document.getElementById('detailBox').style.display = 'none';
+    activeDetailData = null;
   }
 
   function escapeHtml(str) {
@@ -817,6 +1388,14 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+
+  function escapeAttr(str) {
+    return String(str || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'");
+  }
+
+  window.addEventListener('resize', resizeAllCanvases);
 
   addSigner();
   addSigner();
