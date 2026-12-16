@@ -108,7 +108,6 @@
     textarea { min-height: 110px; resize: vertical; }
     .note { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
 
-    /* Autocomplete dropdown di bawah input nama */
     .autocomplete-wrap {
       position: relative;
     }
@@ -357,22 +356,21 @@
       margin-bottom: 16px;
     }
     .print-logo-left {
+      flex: 0 0 130px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      min-width: 120px;
-      flex-shrink: 0;
     }
     .print-logo-left img {
       max-height: 48px;
-      max-width: 150px;
+      max-width: 130px;
       width: auto;
       height: auto;
       object-fit: contain;
       display: block;
     }
     .print-kop-center {
-      flex: 1;
+      flex: 1 1 auto;
       text-align: center;
     }
     .print-kop-center h2 {
@@ -391,15 +389,14 @@
       color: #334155;
     }
     .print-logo-right {
+      flex: 0 0 130px;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      min-width: 80px;
-      flex-shrink: 0;
     }
     .print-logo-right img {
       max-height: 52px;
-      max-width: 95px;
+      max-width: 110px;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -525,9 +522,8 @@
     @media (max-width: 640px) {
       .ba-doc-sheet { padding: 14px; }
       .print-kop { gap: 8px; }
-      .print-logo-left { min-width: 72px; }
-      .print-logo-left img { max-height: 34px; max-width: 88px; }
-      .print-logo-right { min-width: 52px; }
+      .print-logo-left, .print-logo-right { flex: 0 0 68px; }
+      .print-logo-left img { max-height: 34px; max-width: 68px; }
       .print-logo-right img { max-height: 38px; max-width: 64px; }
       .print-kop-center h2 { font-size: 10.5pt; }
       .print-kop-center p { font-size: 8.5pt; }
@@ -564,10 +560,9 @@
         padding: 0;
         box-shadow: none;
       }
-      #printArea .print-logo-left { min-width: 140px; }
-      #printArea .print-logo-left img { max-height: 48px; max-width: 150px; }
-      #printArea .print-logo-right { min-width: 90px; }
-      #printArea .print-logo-right img { max-height: 52px; max-width: 95px; }
+      #printArea .print-logo-left, #printArea .print-logo-right { flex: 0 0 135px; }
+      #printArea .print-logo-left img { max-height: 48px; max-width: 135px; }
+      #printArea .print-logo-right img { max-height: 52px; max-width: 110px; }
       #printArea .print-kop-center h2 { font-size: 13pt; }
       #printArea .print-kop-center p { font-size: 9.8pt; }
       #printArea .print-ttd-grid, #printArea .print-foto-grid { grid-template-columns: repeat(2, 1fr); }
