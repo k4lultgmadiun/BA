@@ -85,6 +85,7 @@
       border-radius: 6px;
       font-size: 0.95rem;
       font-family: inherit;
+      background: white;
     }
     textarea { min-height: 110px; resize: vertical; }
     .note { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
@@ -247,6 +248,7 @@
       </div>
 
       <h2>Penandatangan</h2>
+      <div id="masterUserStatus" class="note" style="margin-bottom:10px;">Memuat daftar pegawai dari MasterUser...</div>
       <div id="signersContainer"></div>
       <button type="button" class="btn btn-secondary" onclick="addSigner()">+ Tambah Penandatangan</button>
 
@@ -315,6 +317,7 @@
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzd-4ZFcxdA52y-khGSW_ISaIA4-0uQrwos3CYbmwqSmq8Ky6kFUWQ6iWIt9Wf6jOLJRQ/exec';
 
   let riwayatCache = [];
+  let masterUserCache = [];
   let signerCount = 0;
 
   document.getElementById('tanggal').valueAsDate = new Date();
@@ -337,6 +340,94 @@
     }
   }
 
+  function buildMasterUserOptions(selectedNama = '') {
+    const baseOption = '<option value="">-- Pilih Nama dari MasterUser --</option>';
+    const options = masterUserCache.map(u => {
+      const nama = String(u.nama || '').trim();
+      const jabatan = String(u.jabatan || '').trim();
+      const isSelected = selectedNama && nama === selectedNama ? 'selected' : '';
+      return `<option value="${escapeHtml(nama)}" data-jabatan="${escapeHtml(jabatan)}" ${isSelected}>${escapeHtml(nama)}</option>`;
+    }).join('');
+    const manualOption = `<option value="__MANUAL__" ${selectedNama === '__MANUAL__' ? 'selected' : ''}>-- Input Nama Manual --</option>`;
+    return baseOption + options + manualOption;
+  }
+
+  function onSelectSignerNama(id) {
+    const card = document.getElementById(`signer-${id}`);
+    if (!card) return;
+    const selectEl = card.querySelector('.sig-nama-select');
+    const namaInput = card.querySelector('.sig-nama');
+    const jabatanInput = card.querySelector('.sig-jabatan');
+
+    const chosenVal = selectEl.value;
+    if (!chosenVal) {
+      namaInput.value = '';
+      jabatanInput.value = '';
+      namaInput.style.display = 'none';
+      return;
+    }
+
+    if (chosenVal === '__MANUAL__') {
+      namaInput.style.display = 'block';
+      namaInput.value = '';
+      namaInput.focus();
+      jabatanInput.value = '';
+      return;
+    }
+
+    namaInput.style.display = 'none';
+    namaInput.value = chosenVal;
+
+    const selectedOpt = selectEl.options[selectEl.selectedIndex];
+    const jabatanOtomatis = selectedOpt ? (selectedOpt.getAttribute('data-jabatan') || '') : '';
+    jabatanInput.value = jabatanOtomatis;
+  }
+
+  function refreshAllSignerDropdowns() {
+    document.querySelectorAll('.signer-card').forEach(card => {
+      const selectEl = card.querySelector('.sig-nama-select');
+      const namaInput = card.querySelector('.sig-nama');
+      const jabatanInput = card.querySelector('.sig-jabatan');
+      if (!selectEl) return;
+
+      const currentNama = namaInput ? namaInput.value.trim() : '';
+      const matched = masterUserCache.find(u => String(u.nama || '').trim() === currentNama);
+
+      selectEl.innerHTML = buildMasterUserOptions(matched ? matched.nama : (selectEl.value === '__MANUAL__' ? '__MANUAL__' : ''));
+      if (matched) {
+        jabatanInput.value = matched.jabatan || jabatanInput.value;
+        namaInput.style.display = 'none';
+      }
+    });
+  }
+
+  async function loadMasterUser() {
+    const statusEl = document.getElementById('masterUserStatus');
+    statusEl.textContent = 'Memuat data MasterUser...';
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=masterUser`);
+      const json = await res.json();
+      if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat MasterUser.');
+
+      masterUserCache = Array.isArray(json.data)
+        ? json.data
+            .map(item => ({
+              nama: String(item.nama || '').trim(),
+              jabatan: String(item.jabatan || '').trim()
+            }))
+            .filter(item => item.nama)
+        : [];
+
+      statusEl.textContent = masterUserCache.length
+        ? `MasterUser aktif (${masterUserCache.length} nama). Pilih Nama terlebih dahulu agar Jabatan terisi otomatis.`
+        : 'Data MasterUser kosong. Pilih "-- Input Nama Manual --" untuk mengisi nama & jabatan.';
+
+      refreshAllSignerDropdowns();
+    } catch (err) {
+      statusEl.textContent = `MasterUser belum dapat dimuat (${err.message}). Gunakan "-- Input Nama Manual --" jika diperlukan.`;
+    }
+  }
+
   function addSigner() {
     signerCount++;
     const id = signerCount;
@@ -351,12 +442,16 @@
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Jabatan</label>
-          <input type="text" class="sig-jabatan" placeholder="Contoh: Team Leader K3L" required>
+          <label>Nama (dari MasterUser)</label>
+          <select class="sig-nama-select" onchange="onSelectSignerNama(${id})">
+            ${buildMasterUserOptions()}
+          </select>
+          <input type="text" class="sig-nama" placeholder="Ketik nama lengkap manual" style="display:none; margin-top:8px;" required>
+          <div class="note">Pilih nama dulu, jabatan akan mengikuti otomatis.</div>
         </div>
         <div class="form-group">
-          <label>Nama</label>
-          <input type="text" class="sig-nama" placeholder="Nama lengkap" required>
+          <label>Jabatan</label>
+          <input type="text" class="sig-jabatan" placeholder="Otomatis terisi sesuai kolom jabatan" required>
         </div>
       </div>
       <div class="form-group" style="margin-bottom:0;">
@@ -490,8 +585,11 @@
     try {
       const ttd = [];
       document.querySelectorAll('.signer-card').forEach(card => {
+        const selectEl = card.querySelector('.sig-nama-select');
+        const manualNama = card.querySelector('.sig-nama').value.trim();
+        const selectedNama = selectEl && selectEl.value && selectEl.value !== '__MANUAL__' ? selectEl.value.trim() : '';
+        const nama = manualNama || selectedNama;
         const jabatan = card.querySelector('.sig-jabatan').value.trim();
-        const nama = card.querySelector('.sig-nama').value.trim();
         const canvas = card.querySelector('canvas');
         ttd.push({
           jabatan,
@@ -665,6 +763,7 @@
 
   addSigner();
   addSigner();
+  loadMasterUser();
 </script>
 </body>
 </html>
