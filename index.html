@@ -945,6 +945,42 @@
   let loadingCounter = 0;
 
   /* =========================================================
+     HELPER FORMAT HARI/TANGGAL INDONESIA
+     ========================================================= */
+  function formatHariTanggalIndo(dateStr) {
+    const raw = String(dateStr || '').trim();
+    if (!raw) return '-';
+
+    let dateObj = null;
+    const ymdMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    const dmyMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+
+    if (ymdMatch) {
+      dateObj = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]));
+    } else if (dmyMatch) {
+      dateObj = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+    } else {
+      const parsed = new Date(raw);
+      if (!isNaN(parsed.getTime())) dateObj = parsed;
+    }
+
+    if (!dateObj || isNaN(dateObj.getTime())) return raw;
+
+    const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const namaBulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const hari = namaHari[dateObj.getDay()];
+    const tgl = dateObj.getDate();
+    const bulan = namaBulan[dateObj.getMonth()];
+    const tahun = dateObj.getFullYear();
+
+    return `${hari}, ${tgl} ${bulan} ${tahun}`;
+  }
+
+  /* =========================================================
      HELPER LOADING SCREEN & CUSTOM MODAL
      ========================================================= */
   function showLoading(title = 'Memproses Data...', subtitle = 'Mohon tunggu sebentar...') {
@@ -2093,6 +2129,7 @@
     const ttdList = Array.isArray(d.ttd) ? d.ttd : [];
     const fotoList = Array.isArray(d.foto) ? d.foto : [];
     const unitText = d.ultg || 'UPT Madiun';
+    const hariTanggalText = formatHariTanggalIndo(d.tanggal);
 
     const ttdCardsHtml = ttdList.map(t => `
       <div class="print-ttd-card">
@@ -2138,9 +2175,9 @@
             <td>${escapeHtml(unitText)}</td>
           </tr>
           <tr>
-            <td><strong>Tanggal</strong></td>
+            <td><strong>Hari / Tanggal</strong></td>
             <td>:</td>
-            <td>${escapeHtml(d.tanggal || '-')}</td>
+            <td>${escapeHtml(hariTanggalText)}</td>
           </tr>
           <tr>
             <td><strong>Lokasi / Gardu Induk</strong></td>
