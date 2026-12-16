@@ -315,16 +315,17 @@
       .print-logo-left {
         display: flex;
         align-items: center;
-        gap: 7px;
-        min-width: 145px;
+        justify-content: flex-start;
+        min-width: 140px;
         flex-shrink: 0;
       }
-      .print-danantara-text {
-        line-height: 1.05;
-        font-weight: 800;
-        font-size: 12pt;
-        color: #111827;
-        letter-spacing: -0.2px;
+      .print-logo-left img {
+        max-height: 48px;
+        max-width: 150px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
       }
       .print-kop-center {
         flex: 1;
@@ -347,19 +348,18 @@
       }
       .print-logo-right {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: center;
-        min-width: 72px;
+        justify-content: flex-end;
+        min-width: 90px;
         flex-shrink: 0;
       }
-      .print-pln-label {
-        margin-top: 2px;
-        font-size: 10.5pt;
-        font-weight: 800;
-        color: #0284c7;
-        letter-spacing: 0.8px;
-        line-height: 1;
+      .print-logo-right img {
+        max-height: 52px;
+        max-width: 95px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
       }
       .print-title {
         text-align: center;
@@ -617,6 +617,8 @@
 
 <script>
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzd-4ZFcxdA52y-khGSW_ISaIA4-0uQrwos3CYbmwqSmq8Ky6kFUWQ6iWIt9Wf6jOLJRQ/exec';
+  const LOGO_DANANTARA_URL = 'https://raw.githubusercontent.com/k4lultgmadiun/BA/main/Danantara_Indonesia_(no_SW).svg.webp';
+  const LOGO_PLN_URL = 'https://raw.githubusercontent.com/k4lultgmadiun/BA/main/Logo_PLN.svg';
 
   let riwayatCache = [];
   let masterUserCache = [];
@@ -1314,30 +1316,19 @@
     enterEditMode(activeDetailData);
   }
 
-  function getLogoDanantaraSvg() {
-    return `
-      <div class="print-logo-left">
-        <svg width="34" height="34" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M20 3C10.6 3 3 10.6 3 20c0 9.4 7.6 17 17 17 9.4 0 17-7.6 17-17C37 10.6 29.4 3 20 3zm0 27.5c-5.8 0-10.5-4.7-10.5-10.5 0-4.4 2.7-8.2 6.6-9.7v7.5l6.8 6.8c-0.9 0.4-1.9 0.6-2.9 0.6z" fill="#111827"/>
-          <path d="M22.5 8.8c4.2 1.1 7.2 4.9 7.2 9.4 0 2.3-0.8 4.4-2.1 6.1l-5.1-5.1V8.8z" fill="#dc2626"/>
-        </svg>
-        <div class="print-danantara-text">Danantara<br>Indonesia</div>
-      </div>
-    `;
-  }
-
-  function getLogoPlnSvg() {
-    return `
-      <div class="print-logo-right">
-        <svg width="36" height="44" viewBox="0 0 48 58" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="6" y="4" width="36" height="36" fill="#facc15"/>
-          <path d="M26 7 L15 24 H24 L20 38 L34 20 H25 Z" fill="#dc2626"/>
-          <path d="M4 44 C11 41, 17 47, 24 44 C31 41, 37 47, 44 44" stroke="#0284c7" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-          <path d="M4 50 C11 47, 17 53, 24 50 C31 47, 37 53, 44 50" stroke="#0284c7" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-        </svg>
-        <div class="print-pln-label">PLN</div>
-      </div>
-    `;
+  function waitForPrintImages(container) {
+    const imgs = Array.from(container.querySelectorAll('img'));
+    if (!imgs.length) return Promise.resolve();
+    return Promise.all(
+      imgs.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(resolve => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+          setTimeout(resolve, 2500);
+        });
+      })
+    );
   }
 
   function renderPrintDocument(d) {
@@ -1364,12 +1355,16 @@
 
     printArea.innerHTML = `
       <div class="print-kop">
-        ${getLogoDanantaraSvg()}
+        <div class="print-logo-left">
+          <img src="${LOGO_DANANTARA_URL}" alt="Logo Danantara Indonesia" crossorigin="anonymous">
+        </div>
         <div class="print-kop-center">
           <h2>PT PLN (PERSERO)</h2>
           <p>UPT MADIUN | ${escapeHtml(d.ultg || 'ULTG MADIUN')}</p>
         </div>
-        ${getLogoPlnSvg()}
+        <div class="print-logo-right">
+          <img src="${LOGO_PLN_URL}" alt="Logo PLN" crossorigin="anonymous">
+        </div>
       </div>
 
       <div class="print-title">
@@ -1433,17 +1428,19 @@
       activeDetailData = d;
       statusEl.textContent = prevText;
       renderPrintDocument(d);
-      setTimeout(() => window.print(), 150);
+      await waitForPrintImages(document.getElementById('printArea'));
+      window.print();
     } catch (err) {
       statusEl.textContent = prevText;
       alert('Gagal menyiapkan cetak BA: ' + err.message);
     }
   }
 
-  function cetakDetailAktif() {
+  async function cetakDetailAktif() {
     if (!activeDetailData) return;
     renderPrintDocument(activeDetailData);
-    setTimeout(() => window.print(), 150);
+    await waitForPrintImages(document.getElementById('printArea'));
+    window.print();
   }
 
   async function hapusBaris(row, nomorBA) {
