@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Berita Acara - ULTG Madiun</title>
+  <title>Berita Acara - UPT Madiun</title>
   <style>
     :root {
       --pln-blue: #003b73;
@@ -503,12 +503,16 @@
       <h2 id="formHeading">Buat Berita Acara</h2>
       <div class="grid-2">
         <div class="form-group">
-          <label for="ultg">Unit Layanan (ULTG)</label>
-          <select id="ultg" required onchange="handleUltgChange()">
-            <option value="ULTG MADIUN">ULTG Madiun</option>
-            <option value="ULTG BABAT">ULTG Babat</option>
-            <option value="ULTG KEDIRI">ULTG Kediri</option>
+          <label for="unitSelect">Unit</label>
+          <select id="unitSelect" onchange="onUnitSelectChange()">
+            <option value="UPT Madiun">UPT Madiun</option>
+            <option value="ULTG Madiun">ULTG Madiun</option>
+            <option value="ULTG Babat">ULTG Babat</option>
+            <option value="ULTG Kediri">ULTG Kediri</option>
+            <option value="__MANUAL__">-- Input Unit Manual --</option>
           </select>
+          <input type="text" id="unitManual" placeholder="Ketik nama unit (contoh: UPT Madiun)" style="display:none; margin-top:8px;">
+          <input type="hidden" id="ultg" value="UPT Madiun">
         </div>
         <div class="form-group">
           <label for="tanggal">Tanggal</label>
@@ -567,7 +571,8 @@
       <h2 style="margin:0; border:none; padding:0;">Riwayat Berita Acara</h2>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <select id="filterUltg" onchange="renderRiwayatTable()" style="width:auto; padding:7px 10px;">
-          <option value="">Semua ULTG</option>
+          <option value="">Semua Unit</option>
+          <option value="UPT Madiun">UPT Madiun</option>
           <option value="ULTG MADIUN">ULTG MADIUN</option>
           <option value="ULTG BABAT">ULTG BABAT</option>
           <option value="ULTG KEDIRI">ULTG KEDIRI</option>
@@ -583,7 +588,7 @@
         <thead>
           <tr>
             <th>No BA</th>
-            <th>ULTG</th>
+            <th>Unit</th>
             <th>Tanggal</th>
             <th>Lokasi / GI</th>
             <th>Jenis Kegiatan</th>
@@ -622,58 +627,169 @@
 
   let riwayatCache = [];
   let masterUserCache = [];
+  let unitListCache = ['UPT Madiun', 'ULTG Madiun', 'ULTG Babat', 'ULTG Kediri'];
   let signerCount = 0;
   let activeDetailData = null;
   let existingPhotosState = [];
 
   document.getElementById('tanggal').valueAsDate = new Date();
+  syncUnitHiddenFromControls();
   updateHeaderUltg();
 
-  function normalizeUltg(val) {
+  document.getElementById('unitManual').addEventListener('input', () => {
+    syncUnitHiddenFromControls();
+    updateHeaderUltg();
+    updateMasterUserStatusText();
+    refreshAllSignerDropdowns(true);
+  });
+
+  function normalizeUnitKey(val) {
     return String(val || '')
       .trim()
       .toUpperCase()
       .replace(/\s+/g, ' ');
   }
 
-  function getSelectedUltg() {
-    return normalizeUltg(document.getElementById('ultg').value || 'ULTG MADIUN');
+  function getSelectedUnit() {
+    const val = document.getElementById('ultg').value || 'UPT Madiun';
+    return String(val).trim() || 'UPT Madiun';
+  }
+
+  function syncUnitHiddenFromControls() {
+    const sel = document.getElementById('unitSelect');
+    const manualInput = document.getElementById('unitManual');
+    const hiddenUltg = document.getElementById('ultg');
+
+    if (sel.value === '__MANUAL__') {
+      manualInput.style.display = 'block';
+      manualInput.required = true;
+      hiddenUltg.value = manualInput.value.trim();
+    } else {
+      manualInput.style.display = 'none';
+      manualInput.required = false;
+      manualInput.value = '';
+      hiddenUltg.value = sel.value;
+    }
+  }
+
+  function setUnitValue(unitVal) {
+    const cleanVal = String(unitVal || '').trim() || 'UPT Madiun';
+    const sel = document.getElementById('unitSelect');
+    const manualInput = document.getElementById('unitManual');
+    const hiddenUltg = document.getElementById('ultg');
+
+    const targetKey = normalizeUnitKey(cleanVal);
+    const matchedOpt = Array.from(sel.options).find(
+      opt => opt.value !== '__MANUAL__' && normalizeUnitKey(opt.value) === targetKey
+    );
+
+    if (matchedOpt) {
+      sel.value = matchedOpt.value;
+      manualInput.style.display = 'none';
+      manualInput.required = false;
+      manualInput.value = '';
+      hiddenUltg.value = matchedOpt.value;
+    } else {
+      sel.value = '__MANUAL__';
+      manualInput.style.display = 'block';
+      manualInput.required = true;
+      manualInput.value = cleanVal;
+      hiddenUltg.value = cleanVal;
+    }
+  }
+
+  function rebuildUnitDropdowns() {
+    const sel = document.getElementById('unitSelect');
+    const filterSel = document.getElementById('filterUltg');
+    const currentUnit = getSelectedUnit();
+    const currentFilter = filterSel.value;
+
+    const unitMap = new Map();
+    ['UPT Madiun', 'ULTG Madiun', 'ULTG Babat', 'ULTG Kediri'].forEach(u => {
+      unitMap.set(normalizeUnitKey(u), u);
+    });
+    masterUserCache.forEach(item => {
+      const raw = String(item.ultg || '').trim();
+      if (!raw) return;
+      raw.split(/[,;/|]+/).forEach(part => {
+        const p = part.trim();
+        if (p) {
+          const k = normalizeUnitKey(p);
+          if (!unitMap.has(k)) unitMap.set(k, p);
+        }
+      });
+    });
+
+    unitListCache = Array.from(unitMap.values());
+
+    const selOptionsHtml = unitListCache
+      .map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`)
+      .join('') + `<option value="__MANUAL__">-- Input Unit Manual --</option>`;
+    sel.innerHTML = selOptionsHtml;
+
+    const targetKey = normalizeUnitKey(currentUnit);
+    const matchedOpt = Array.from(sel.options).find(
+      opt => opt.value !== '__MANUAL__' && normalizeUnitKey(opt.value) === targetKey
+    );
+    if (matchedOpt) {
+      sel.value = matchedOpt.value;
+      document.getElementById('unitManual').style.display = 'none';
+      document.getElementById('unitManual').required = false;
+    } else if (currentUnit) {
+      sel.value = '__MANUAL__';
+      const manualInput = document.getElementById('unitManual');
+      manualInput.style.display = 'block';
+      manualInput.required = true;
+      manualInput.value = currentUnit;
+    }
+
+    const filterOptionsHtml = `<option value="">Semua Unit</option>` + unitListCache
+      .map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`)
+      .join('');
+    filterSel.innerHTML = filterOptionsHtml;
+    if (currentFilter && Array.from(filterSel.options).some(o => o.value === currentFilter)) {
+      filterSel.value = currentFilter;
+    }
   }
 
   function getFilteredMasterUsers() {
-    const selectedUltg = getSelectedUltg();
-    if (!selectedUltg) return masterUserCache;
+    const selectedUnit = getSelectedUnit();
+    const targetKey = normalizeUnitKey(selectedUnit);
+    if (!targetKey) return masterUserCache;
 
     return masterUserCache.filter(user => {
-      const rawUltg = String(user.ultg || '').trim();
-      if (!rawUltg) return false;
-      const parts = rawUltg
+      const rawUnit = String(user.ultg || '').trim();
+      if (!rawUnit) return false;
+      const parts = rawUnit
         .split(/[,;/|]+/)
-        .map(p => normalizeUltg(p))
+        .map(p => normalizeUnitKey(p))
         .filter(Boolean);
-      return parts.includes(selectedUltg) || normalizeUltg(rawUltg) === selectedUltg;
+      return parts.includes(targetKey) || normalizeUnitKey(rawUnit) === targetKey;
     });
   }
 
   function updateMasterUserStatusText() {
     const statusEl = document.getElementById('masterUserStatus');
-    const selectedUltg = getSelectedUltg();
+    const selectedUnit = getSelectedUnit() || '(belum dipilih)';
     if (!masterUserCache.length) {
-      statusEl.textContent = `Data MasterUser belum tersedia untuk ${selectedUltg}. Pilih "-- Input Nama Manual --" jika diperlukan.`;
+      statusEl.textContent = `Data MasterUser belum tersedia untuk ${selectedUnit}. Pilih "-- Input Nama Manual --" jika diperlukan.`;
       return;
     }
     const filtered = getFilteredMasterUsers();
     statusEl.textContent = filtered.length
-      ? `Menampilkan ${filtered.length} nama untuk ${selectedUltg}. Pilih nama dulu, jabatan mengikuti otomatis.`
-      : `Tidak ada nama khusus untuk ${selectedUltg} di MasterUser. Pilih "-- Input Nama Manual --" untuk mengisi manual.`;
+      ? `Menampilkan ${filtered.length} nama untuk ${selectedUnit}. Pilih nama dulu, jabatan mengikuti otomatis.`
+      : `Tidak ada nama khusus untuk ${selectedUnit} di MasterUser. Pilih "-- Input Nama Manual --" untuk mengisi manual.`;
   }
 
   function updateHeaderUltg() {
-    const val = document.getElementById('ultg').value || 'ULTG MADIUN';
-    document.getElementById('headerSubtitle').textContent = 'UPT MADIUN | ' + val;
+    const val = getSelectedUnit() || 'UPT Madiun';
+    document.getElementById('headerSubtitle').textContent = val.toUpperCase().includes('UPT MADIUN')
+      ? val
+      : 'UPT MADIUN | ' + val;
   }
 
-  function handleUltgChange() {
+  function onUnitSelectChange() {
+    syncUnitHiddenFromControls();
     updateHeaderUltg();
     updateMasterUserStatusText();
     refreshAllSignerDropdowns(true);
@@ -695,7 +811,7 @@
 
   function buildMasterUserOptions(selectedNama = '', isManual = false) {
     const filteredUsers = getFilteredMasterUsers();
-    const baseOption = '<option value="">-- Pilih Nama sesuai ULTG --</option>';
+    const baseOption = '<option value="">-- Pilih Nama sesuai Unit --</option>';
     const options = filteredUsers.map(u => {
       const nama = String(u.nama || '').trim();
       const jabatan = String(u.jabatan || '').trim();
@@ -786,6 +902,7 @@
             .filter(item => item.nama)
         : [];
 
+      rebuildUnitDropdowns();
       updateMasterUserStatusText();
       refreshAllSignerDropdowns(false);
     } catch (err) {
@@ -822,7 +939,7 @@
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Nama (sesuai ULTG di MasterUser)</label>
+          <label>Nama (sesuai Unit di MasterUser)</label>
           <select class="sig-nama-select" onchange="onSelectSignerNama(${id})">
             ${selectHtml}
           </select>
@@ -1017,7 +1134,7 @@
     document.getElementById('formHeading').textContent = 'Edit Berita Acara';
     document.getElementById('submitBtn').textContent = 'Simpan Perubahan BA';
 
-    document.getElementById('ultg').value = detailObj.ultg || 'ULTG MADIUN';
+    setUnitValue(detailObj.ultg || 'UPT Madiun');
     document.getElementById('tanggal').value = detailObj.tanggal || '';
     document.getElementById('lokasi').value = detailObj.lokasi || '';
     document.getElementById('jenis').value = detailObj.jenis || '';
@@ -1063,6 +1180,14 @@
 
   document.getElementById('baForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    syncUnitHiddenFromControls();
+
+    const unitDipilih = getSelectedUnit();
+    if (!unitDipilih) {
+      alert('Silakan pilih atau ketik nama Unit terlebih dahulu.');
+      return;
+    }
+
     const btn = document.getElementById('submitBtn');
     const statusMsg = document.getElementById('statusMsg');
     const editRowVal = Number(document.getElementById('editRow').value || 0);
@@ -1119,7 +1244,7 @@
         : `${uraianInput}\n\n${kalimatPenutup}`;
 
       const payload = {
-        ultg: document.getElementById('ultg').value,
+        ultg: unitDipilih,
         tanggal: document.getElementById('tanggal').value,
         lokasi: document.getElementById('lokasi').value.trim(),
         jenis: document.getElementById('jenis').value.trim(),
@@ -1181,7 +1306,9 @@
 
     document.getElementById('baForm').reset();
     document.getElementById('tanggal').valueAsDate = new Date();
-    handleUltgChange();
+    setUnitValue('UPT Madiun');
+    updateHeaderUltg();
+    updateMasterUserStatusText();
     document.getElementById('signersContainer').innerHTML = '';
     signerCount = 0;
     addSigner();
@@ -1214,9 +1341,10 @@
 
   function renderRiwayatTable() {
     const filter = document.getElementById('filterUltg').value;
+    const filterKey = normalizeUnitKey(filter);
     const bodyEl = document.getElementById('riwayatBody');
-    const list = filter
-      ? riwayatCache.filter(item => item.ultg === filter)
+    const list = filterKey
+      ? riwayatCache.filter(item => normalizeUnitKey(item.ultg) === filterKey)
       : riwayatCache;
 
     if (!list.length) {
@@ -1335,6 +1463,7 @@
     const printArea = document.getElementById('printArea');
     const ttdList = Array.isArray(d.ttd) ? d.ttd : [];
     const fotoList = Array.isArray(d.foto) ? d.foto : [];
+    const unitText = d.ultg || 'UPT Madiun';
 
     const ttdCardsHtml = ttdList.map(t => `
       <div class="print-ttd-card">
@@ -1360,7 +1489,7 @@
         </div>
         <div class="print-kop-center">
           <h2>PT PLN (PERSERO)</h2>
-          <p>UPT MADIUN | ${escapeHtml(d.ultg || 'ULTG MADIUN')}</p>
+          <p>${escapeHtml(unitText)}</p>
         </div>
         <div class="print-logo-right">
           <img src="${LOGO_PLN_URL}" alt="Logo PLN" crossorigin="anonymous">
@@ -1374,9 +1503,9 @@
 
       <table class="print-meta-table">
         <tr>
-          <td style="width:165px;"><strong>Unit Layanan (ULTG)</strong></td>
+          <td style="width:165px;"><strong>Unit</strong></td>
           <td style="width:14px;">:</td>
-          <td>${escapeHtml(d.ultg || '-')}</td>
+          <td>${escapeHtml(unitText)}</td>
         </tr>
         <tr>
           <td><strong>Tanggal</strong></td>
