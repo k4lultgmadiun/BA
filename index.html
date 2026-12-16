@@ -278,7 +278,6 @@
     }
     .sig-preview { max-height: 90px; }
 
-    /* Area cetak resmi (tersembunyi di layar, muncul saat print) */
     #printArea {
       display: none;
     }
@@ -479,7 +478,7 @@
 
 <header>
   <h1>PT PLN (PERSERO)</h1>
-  <p id="headerSubtitle">UPT MADIUN | ULTG MADIUN</p>
+  <p id="headerSubtitle">UPT Madiun</p>
 </header>
 
 <div class="nav-bar">
@@ -650,6 +649,12 @@
       .replace(/\s+/g, ' ');
   }
 
+  // Jika kolom ULTG / Unit di MasterUser kosong, otomatis diartikan sebagai "UPT Madiun"
+  function resolveUserUnit(rawUltg) {
+    const cleaned = String(rawUltg || '').trim();
+    return cleaned !== '' ? cleaned : 'UPT Madiun';
+  }
+
   function getSelectedUnit() {
     const val = document.getElementById('ultg').value || 'UPT Madiun';
     return String(val).trim() || 'UPT Madiun';
@@ -709,14 +714,11 @@
       unitMap.set(normalizeUnitKey(u), u);
     });
     masterUserCache.forEach(item => {
-      const raw = String(item.ultg || '').trim();
-      if (!raw) return;
-      raw.split(/[,;/|]+/).forEach(part => {
-        const p = part.trim();
-        if (p) {
-          const k = normalizeUnitKey(p);
-          if (!unitMap.has(k)) unitMap.set(k, p);
-        }
+      const resolved = resolveUserUnit(item.ultg);
+      resolved.split(/[,;/|]+/).forEach(part => {
+        const p = part.trim() || 'UPT Madiun';
+        const k = normalizeUnitKey(p);
+        if (!unitMap.has(k)) unitMap.set(k, p);
       });
     });
 
@@ -758,13 +760,12 @@
     if (!targetKey) return masterUserCache;
 
     return masterUserCache.filter(user => {
-      const rawUnit = String(user.ultg || '').trim();
-      if (!rawUnit) return false;
-      const parts = rawUnit
+      const resolvedUnit = resolveUserUnit(user.ultg);
+      const parts = resolvedUnit
         .split(/[,;/|]+/)
-        .map(p => normalizeUnitKey(p))
+        .map(p => normalizeUnitKey(p || 'UPT Madiun'))
         .filter(Boolean);
-      return parts.includes(targetKey) || normalizeUnitKey(rawUnit) === targetKey;
+      return parts.includes(targetKey) || normalizeUnitKey(resolvedUnit) === targetKey;
     });
   }
 
@@ -777,7 +778,7 @@
     }
     const filtered = getFilteredMasterUsers();
     statusEl.textContent = filtered.length
-      ? `Menampilkan ${filtered.length} nama untuk ${selectedUnit}. Pilih nama dulu, jabatan mengikuti otomatis.`
+      ? `Menampilkan ${filtered.length} nama untuk ${selectedUnit} (kolom ULTG kosong otomatis dianggap UPT Madiun). Pilih nama dulu, jabatan mengikuti otomatis.`
       : `Tidak ada nama khusus untuk ${selectedUnit} di MasterUser. Pilih "-- Input Nama Manual --" untuk mengisi manual.`;
   }
 
@@ -894,11 +895,14 @@
 
       masterUserCache = Array.isArray(json.data)
         ? json.data
-            .map(item => ({
-              nama: String(item.nama || '').trim(),
-              jabatan: String(item.jabatan || '').trim(),
-              ultg: String(item.ultg || item.unit || item.ultg_unit || '').trim()
-            }))
+            .map(item => {
+              const rawUltg = String(item.ultg || item.unit || item.ultg_unit || '').trim();
+              return {
+                nama: String(item.nama || '').trim(),
+                jabatan: String(item.jabatan || '').trim(),
+                ultg: resolveUserUnit(rawUltg)
+              };
+            })
             .filter(item => item.nama)
         : [];
 
