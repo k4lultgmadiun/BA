@@ -937,6 +937,7 @@
   const LOGO_PLN_URL = 'https://raw.githubusercontent.com/k4lultgmadiun/BA/main/Logo_PLN.svg';
 
   let riwayatCache = [];
+  let riwayatLoaded = false;
   let masterUserCache = [];
   let unitListCache = ['UPT Madiun', 'ULTG Madiun', 'ULTG Babat', 'ULTG Kediri'];
   let signerCount = 0;
@@ -1278,7 +1279,9 @@
     document.getElementById('panelRiwayat').classList.toggle('active', !isBuat);
 
     if (!isBuat) {
-      loadRiwayat();
+      if (!riwayatLoaded) {
+        loadRiwayat();
+      }
     } else {
       setTimeout(resizeAllCanvases, 50);
     }
@@ -1900,6 +1903,7 @@
 
       statusMsg.style.display = 'block';
       if (result.sukses) {
+        riwayatLoaded = false;
         const msgSukses = result.pesan || `Berhasil disimpan! Nomor BA: ${result.nomor}`;
         statusMsg.style.background = '#dcfce7';
         statusMsg.style.color = '#166534';
@@ -1981,6 +1985,7 @@
       const json = await res.json();
       if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat riwayat.');
       riwayatCache = Array.isArray(json.data) ? json.data : [];
+      riwayatLoaded = true;
       statusEl.textContent = `Total ${riwayatCache.length} data Berita Acara ditemukan.`;
       renderRiwayatTable();
     } catch (err) {
@@ -2251,6 +2256,7 @@
     try {
       const res = await postToGas({ action: 'hapus', row: Number(row) });
       if (!res.sukses) throw new Error(res.pesan || 'Gagal menghapus data.');
+      riwayatLoaded = false;
       if (activeDetailData && Number(activeDetailData.row) === Number(row)) {
         closeDetail();
       }
