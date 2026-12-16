@@ -5,103 +5,337 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Berita Acara - ULTG Madiun</title>
   <style>
-    :root { --pln-blue: #003b73; --pln-light: #e8f1fa; --border: #cbd5e1; }
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f1f5f9; margin: 0; padding: 0; color: #1e293b; }
-    header { background: var(--pln-blue); color: white; padding: 14px 20px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    header h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.5px; }
-    header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9; }
-    .container { max-width: 800px; margin: 20px auto; background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-    h2 { color: var(--pln-blue); font-size: 1.2rem; border-bottom: 2px solid var(--pln-light); padding-bottom: 8px; margin-top: 24px; }
+    :root {
+      --pln-blue: #003b73;
+      --pln-dark: #00284f;
+      --pln-light: #e8f1fa;
+      --border: #cbd5e1;
+      --bg: #f1f5f9;
+      --text: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 0;
+      color: var(--text);
+    }
+    header {
+      background: var(--pln-blue);
+      color: white;
+      padding: 14px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.5px; }
+    header p { margin: 3px 0 0; font-size: 0.85rem; opacity: 0.92; }
+
+    .nav-bar {
+      max-width: 900px;
+      margin: 14px auto 0;
+      padding: 0 12px;
+      display: flex;
+      gap: 10px;
+    }
+    .nav-btn {
+      padding: 9px 16px;
+      border: 1px solid var(--pln-blue);
+      background: white;
+      color: var(--pln-blue);
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .nav-btn.active {
+      background: var(--pln-blue);
+      color: white;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 12px auto 28px;
+      background: white;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    h2 {
+      color: var(--pln-blue);
+      font-size: 1.2rem;
+      border-bottom: 2px solid var(--pln-light);
+      padding-bottom: 8px;
+      margin-top: 24px;
+    }
     h2:first-child { margin-top: 0; }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
     .form-group { margin-bottom: 14px; }
     label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
     input[type="text"], input[type="date"], select, textarea {
-      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; box-sizing: border-box;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-family: inherit;
     }
-    textarea { min-height: 100px; resize: vertical; }
+    textarea { min-height: 110px; resize: vertical; }
     .note { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
-    .signer-card { border: 1px solid var(--border); padding: 16px; border-radius: 8px; margin-bottom: 16px; background: #f8fafc; position: relative; }
-    .signer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: bold; color: var(--pln-blue); }
-    canvas.sig-pad { border: 1px dashed #94a3b8; background: white; border-radius: 6px; width: 100%; height: 140px; touch-action: none; cursor: crosshair; }
-    .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
-    .btn-primary { background: var(--pln-blue); color: white; font-size: 1rem; padding: 12px 20px; }
+
+    .signer-card {
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      background: #f8fafc;
+    }
+    .signer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: var(--pln-blue);
+    }
+    canvas.sig-pad {
+      border: 1px dashed #94a3b8;
+      background: white;
+      border-radius: 6px;
+      width: 100%;
+      height: 140px;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .btn-primary {
+      background: var(--pln-blue);
+      color: white;
+      font-size: 1rem;
+      padding: 11px 20px;
+    }
+    .btn-primary:hover { background: var(--pln-dark); }
     .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: #e2e8f0; color: #334155; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
-    .actions { display: flex; gap: 12px; margin-top: 24px; }
-    #statusMsg { margin-top: 16px; padding: 12px; border-radius: 6px; display: none; font-weight: 500; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+    #statusMsg {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      display: none;
+      font-weight: 500;
+      white-space: pre-line;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--pln-light);
+      color: var(--pln-blue);
+      font-weight: 700;
+    }
+    .detail-box {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      background: #f8fafc;
+      display: none;
+    }
+    .detail-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .detail-photos img, .sig-preview {
+      max-width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: white;
+    }
+    .sig-preview { max-height: 90px; }
   </style>
 </head>
 <body>
 
 <header>
   <h1>PT PLN (PERSERO)</h1>
-  <p>UPT MADIUN | ULTG MADIUN</p>
+  <p id="headerSubtitle">UPT MADIUN | ULTG MADIUN</p>
 </header>
 
+<div class="nav-bar">
+  <button type="button" id="tabBuatBtn" class="nav-btn active" onclick="switchTab('buat')">Buat BA</button>
+  <button type="button" id="tabRiwayatBtn" class="nav-btn" onclick="switchTab('riwayat')">Riwayat BA</button>
+</div>
+
 <div class="container">
-  <form id="baForm">
-    <h2>Buat Berita Acara</h2>
-    <div class="grid-2">
+  <!-- TAB 1: BUAT BERITA ACARA -->
+  <div id="panelBuat" class="tab-panel active">
+    <form id="baForm">
+      <h2>Buat Berita Acara</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="ultg">Unit Layanan (ULTG)</label>
+          <select id="ultg" required onchange="updateHeaderUltg()">
+            <option value="ULTG MADIUN">ULTG Madiun</option>
+            <option value="ULTG BABAT">ULTG Babat</option>
+            <option value="ULTG KEDIRI">ULTG Kediri</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="tanggal">Tanggal</label>
+          <input type="date" id="tanggal" required>
+        </div>
+      </div>
+
       <div class="form-group">
-        <label for="ultg">Unit Layanan (ULTG)</label>
-        <select id="ultg" required>
-          <option value="ULTG Madiun">ULTG Madiun</option>
-          <option value="ULTG Babat">ULTG Babat</option>
-          <option value="ULTG Kediri">ULTG Kediri</option>
+        <label for="lokasi">Lokasi / Gardu Induk</label>
+        <input type="text" id="lokasi" placeholder="Contoh: GI Madiun" required>
+      </div>
+
+      <div class="form-group">
+        <label for="jenis">Jenis Kegiatan</label>
+        <input type="text" id="jenis" placeholder="Masukkan jenis kegiatan" required>
+      </div>
+
+      <div class="form-group">
+        <label for="uraian">Uraian Berita Acara</label>
+        <textarea id="uraian" placeholder="Tuliskan detail pelaksanaan kegiatan..." required></textarea>
+        <div class="note">Kalimat penutup otomatis disertakan setelah uraian kegiatan.</div>
+      </div>
+
+      <div class="form-group">
+        <label for="keterangan">Keterangan Tambahan (Opsional)</label>
+        <input type="text" id="keterangan" placeholder="Catatan tambahan bila ada">
+      </div>
+
+      <h2>Penandatangan</h2>
+      <div id="signersContainer"></div>
+      <button type="button" class="btn btn-secondary" onclick="addSigner()">+ Tambah Penandatangan</button>
+
+      <h2>Dokumentasi Foto</h2>
+      <div class="form-group">
+        <label for="fotos">Pilih Foto (maksimal 20 foto)</label>
+        <input type="file" id="fotos" accept="image/*" multiple>
+        <div class="note">Foto dikompres otomatis sebelum dikirim ke Google Drive.</div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn" class="btn btn-primary">Simpan Berita Acara</button>
+        <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
+      </div>
+      <div id="statusMsg"></div>
+    </form>
+  </div>
+
+  <!-- TAB 2: RIWAYAT BERITA ACARA -->
+  <div id="panelRiwayat" class="tab-panel">
+    <div class="toolbar">
+      <h2 style="margin:0; border:none; padding:0;">Riwayat Berita Acara</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="filterUltg" onchange="renderRiwayatTable()" style="width:auto; padding:7px 10px;">
+          <option value="">Semua ULTG</option>
+          <option value="ULTG MADIUN">ULTG MADIUN</option>
+          <option value="ULTG BABAT">ULTG BABAT</option>
+          <option value="ULTG KEDIRI">ULTG KEDIRI</option>
         </select>
-      </div>
-      <div class="form-group">
-        <label for="tanggal">Tanggal</label>
-        <input type="date" id="tanggal" required>
+        <button type="button" class="btn btn-secondary" onclick="loadRiwayat()">Muat Ulang</button>
       </div>
     </div>
 
-    <div class="form-group">
-      <label for="lokasi">Lokasi / Gardu Induk</label>
-      <input type="text" id="lokasi" placeholder="Contoh: GI Madiun" required>
+    <div id="riwayatStatus" class="note" style="margin-bottom:10px;"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No BA</th>
+            <th>ULTG</th>
+            <th>Tanggal</th>
+            <th>Lokasi / GI</th>
+            <th>Jenis Kegiatan</th>
+            <th>Foto</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="riwayatBody">
+          <tr><td colspan="7">Belum ada data dimuat.</td></tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="form-group">
-      <label for="jenisKegiatan">Jenis Kegiatan</label>
-      <input type="text" id="jenisKegiatan" placeholder="Masukkan jenis kegiatan" required>
+    <div id="detailBox" class="detail-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="detailTitle" style="margin:0; color:var(--pln-blue);">Detail Berita Acara</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeDetail()">Tutup</button>
+      </div>
+      <div id="detailContent" style="margin-top:12px;"></div>
     </div>
-
-    <div class="form-group">
-      <label for="uraian">Uraian Berita Acara</label>
-      <textarea id="uraian" placeholder="Tuliskan detail pelaksanaan kegiatan..." required></textarea>
-      <div class="note">Kalimat penutup otomatis disertakan setelah uraian kegiatan.</div>
-    </div>
-
-    <h2>Penandatangan</h2>
-    <div id="signersContainer"></div>
-    <button type="button" class="btn btn-secondary" onclick="addSigner()">+ Tambah Penandatangan</button>
-
-    <h2>Dokumentasi Foto</h2>
-    <div class="form-group">
-      <label for="fotos">Pilih Foto (maksimal 20 foto)</label>
-      <input type="file" id="fotos" accept="image/*" multiple>
-      <div class="note">Foto dikompres otomatis sebelum dikirim ke Google Drive.</div>
-    </div>
-
-    <div class="actions">
-      <button type="submit" id="submitBtn" class="btn btn-primary">Simpan Berita Acara</button>
-      <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
-    </div>
-    <div id="statusMsg"></div>
-  </form>
+  </div>
 </div>
 
 <script>
-  // URL Web App Google Apps Script Anda
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzd-4ZFcxdA52y-khGSW_ISaIA4-0uQrwos3CYbmwqSmq8Ky6kFUWQ6iWIt9Wf6jOLJRQ/exec';
 
-  // Set tanggal hari ini secara default
-  document.getElementById('tanggal').valueAsDate = new Date();
-
+  let riwayatCache = [];
   let signerCount = 0;
+
+  document.getElementById('tanggal').valueAsDate = new Date();
+  updateHeaderUltg();
+
+  function updateHeaderUltg() {
+    const val = document.getElementById('ultg').value || 'ULTG MADIUN';
+    document.getElementById('headerSubtitle').textContent = 'UPT MADIUN | ' + val;
+  }
+
+  function switchTab(tabName) {
+    const isBuat = tabName === 'buat';
+    document.getElementById('tabBuatBtn').classList.toggle('active', isBuat);
+    document.getElementById('tabRiwayatBtn').classList.toggle('active', !isBuat);
+    document.getElementById('panelBuat').classList.toggle('active', isBuat);
+    document.getElementById('panelRiwayat').classList.toggle('active', !isBuat);
+
+    if (!isBuat) {
+      loadRiwayat();
+    }
+  }
 
   function addSigner() {
     signerCount++;
@@ -113,7 +347,7 @@
     div.innerHTML = `
       <div class="signer-header">
         <span>Penandatangan ${id}</span>
-        <button type="button" class="btn btn-danger" onclick="removeSigner(${id})">Hapus</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeSigner(${id})">Hapus</button>
       </div>
       <div class="grid-2">
         <div class="form-group">
@@ -125,11 +359,11 @@
           <input type="text" class="sig-nama" placeholder="Nama lengkap" required>
         </div>
       </div>
-      <div class="form-group">
+      <div class="form-group" style="margin-bottom:0;">
         <label>Tanda Tangan</label>
         <canvas id="canvas-${id}" class="sig-pad"></canvas>
-        <div style="margin-top:6px; display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn btn-secondary" onclick="clearCanvas(${id})">Hapus Coretan</button>
+        <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="clearCanvas(${id})">Hapus Coretan</button>
           <input type="file" accept="image/*" onchange="uploadSigImage(event, ${id})" style="font-size:0.8rem;">
         </div>
       </div>
@@ -177,6 +411,14 @@
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
   }
 
+  function isCanvasBlank(canvas) {
+    const ctx = canvas.getContext('2d');
+    const pixelBuffer = new Uint32Array(
+      ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer
+    );
+    return !pixelBuffer.some(color => color !== 0);
+  }
+
   function uploadSigImage(event, id) {
     const file = event.target.files[0];
     if (!file) return;
@@ -197,7 +439,6 @@
     reader.readAsDataURL(file);
   }
 
-  // Kompresi foto sebelum dikirim
   function compressImage(file, maxWidth = 1024, quality = 0.75) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -217,7 +458,20 @@
     });
   }
 
-  // Submit Form ke Google Apps Script
+  async function postToGas(bodyObj) {
+    const response = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(bodyObj)
+    });
+    const text = await response.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error('Respons server bukan JSON valid. Pastikan deployment Web App sudah di-update & aksesnya Anyone.');
+    }
+  }
+
   document.getElementById('baForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('submitBtn');
@@ -230,55 +484,55 @@
     }
 
     btn.disabled = true;
-    btn.textContent = 'Mengompres & Mengirim Data...';
+    btn.textContent = 'Mengompres & Menyimpan...';
     statusMsg.style.display = 'none';
 
     try {
-      // Kumpulkan data penandatangan
-      const penandatangan = [];
+      const ttd = [];
       document.querySelectorAll('.signer-card').forEach(card => {
-        const jabatan = card.querySelector('.sig-jabatan').value;
-        const nama = card.querySelector('.sig-nama').value;
+        const jabatan = card.querySelector('.sig-jabatan').value.trim();
+        const nama = card.querySelector('.sig-nama').value.trim();
         const canvas = card.querySelector('canvas');
-        penandatangan.push({
+        ttd.push({
           jabatan,
           nama,
-          ttdBase64: canvas.toDataURL('image/png')
+          data: isCanvasBlank(canvas) ? '' : canvas.toDataURL('image/png')
         });
       });
 
-      // Kompres semua foto
-      const fotos = [];
+      const foto = [];
       for (let file of fotoInput.files) {
         const compressed = await compressImage(file);
-        fotos.push(compressed);
+        foto.push({ data: compressed, nama: file.name });
       }
+
+      const kalimatPenutup = 'Demikian berita acara ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.';
+      const uraianInput = document.getElementById('uraian').value.trim();
+      const uraianFinal = uraianInput.includes(kalimatPenutup)
+        ? uraianInput
+        : `${uraianInput}\n\n${kalimatPenutup}`;
 
       const payload = {
         ultg: document.getElementById('ultg').value,
         tanggal: document.getElementById('tanggal').value,
-        lokasi: document.getElementById('lokasi').value,
-        jenisKegiatan: document.getElementById('jenisKegiatan').value,
-        uraian: document.getElementById('uraian').value,
-        penandatangan,
-        fotos
+        lokasi: document.getElementById('lokasi').value.trim(),
+        jenis: document.getElementById('jenis').value.trim(),
+        uraian: uraianFinal,
+        keterangan: document.getElementById('keterangan').value.trim(),
+        ttd,
+        foto
       };
 
-      // Kirim ke GAS Web App (text/plain untuk menghindari preflight CORS)
-      const response = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
+      const result = await postToGas({ action: 'simpan', data: payload });
 
-      const result = await response.json();
       statusMsg.style.display = 'block';
-      if (result.status === 'success') {
+      if (result.sukses) {
         statusMsg.style.background = '#dcfce7';
         statusMsg.style.color = '#166534';
-        statusMsg.textContent = `Berhasil! Nomor BA: ${result.noBA}`;
+        statusMsg.textContent = result.pesan || `Berhasil disimpan! Nomor BA: ${result.nomor}`;
+        resetForm(false);
       } else {
-        throw new Error(result.message);
+        throw new Error(result.pesan || 'Gagal menyimpan data.');
       }
     } catch (err) {
       statusMsg.style.display = 'block';
@@ -291,16 +545,124 @@
     }
   });
 
-  function resetForm() {
+  function resetForm(clearMessage = true) {
     document.getElementById('baForm').reset();
     document.getElementById('tanggal').valueAsDate = new Date();
+    updateHeaderUltg();
     document.getElementById('signersContainer').innerHTML = '';
     signerCount = 0;
     addSigner();
     addSigner();
+    if (clearMessage) {
+      const statusMsg = document.getElementById('statusMsg');
+      statusMsg.style.display = 'none';
+      statusMsg.textContent = '';
+    }
   }
 
-  // Inisialisasi 2 penandatangan default seperti tampilan script
+  async function loadRiwayat() {
+    const statusEl = document.getElementById('riwayatStatus');
+    const bodyEl = document.getElementById('riwayatBody');
+    statusEl.textContent = 'Memuat data riwayat dari Google Sheets...';
+    bodyEl.innerHTML = '<tr><td colspan="7">Memuat data...</td></tr>';
+
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=list`);
+      const json = await res.json();
+      if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat riwayat.');
+      riwayatCache = Array.isArray(json.data) ? json.data : [];
+      statusEl.textContent = `Total ${riwayatCache.length} data Berita Acara ditemukan.`;
+      renderRiwayatTable();
+    } catch (err) {
+      statusEl.textContent = '';
+      bodyEl.innerHTML = `<tr><td colspan="7" style="color:#b91c1c;">Gagal memuat riwayat: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  function renderRiwayatTable() {
+    const filter = document.getElementById('filterUltg').value;
+    const bodyEl = document.getElementById('riwayatBody');
+    const list = filter
+      ? riwayatCache.filter(item => item.ultg === filter)
+      : riwayatCache;
+
+    if (!list.length) {
+      bodyEl.innerHTML = '<tr><td colspan="7">Tidak ada data Berita Acara.</td></tr>';
+      return;
+    }
+
+    bodyEl.innerHTML = list.map(item => `
+      <tr>
+        <td><strong>${escapeHtml(item.nomor)}</strong></td>
+        <td>${escapeHtml(item.ultg)}</td>
+        <td>${escapeHtml(item.tanggal)}</td>
+        <td>${escapeHtml(item.lokasi)}</td>
+        <td>${escapeHtml(item.jenis)}</td>
+        <td>${Number(item.jumlahFoto || 0)}</td>
+        <td><button type="button" class="btn btn-secondary btn-sm" onclick="lihatDetail(${item.row})">Detail</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function lihatDetail(row) {
+    const box = document.getElementById('detailBox');
+    const title = document.getElementById('detailTitle');
+    const content = document.getElementById('detailContent');
+    box.style.display = 'block';
+    title.textContent = 'Memuat Detail BA...';
+    content.innerHTML = 'Mengambil data & lampiran dari Google Drive...';
+
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=detail&row=${encodeURIComponent(row)}`);
+      const json = await res.json();
+      if (!json.sukses) throw new Error(json.pesan || 'Gagal mengambil detail.');
+      const d = json.data;
+
+      title.textContent = `Detail: ${d.nomor} (${d.ultg})`;
+
+      const ttdHtml = (d.ttd || []).map(t => `
+        <div style="border:1px solid #cbd5e1; padding:8px; border-radius:6px; background:white; margin-bottom:8px;">
+          <div><strong>${escapeHtml(t.jabatan || '-')}</strong> — ${escapeHtml(t.nama || '-')}</div>
+          ${t.data ? `<img src="${t.data}" alt="TTD" class="sig-preview" style="margin-top:6px;">` : '<div class="note">Tanpa tanda tangan</div>'}
+        </div>
+      `).join('') || '<div class="note">Tidak ada penandatangan.</div>';
+
+      const fotoHtml = (d.foto || []).map(f => `
+        <div>
+          ${f.data ? `<img src="${f.data}" alt="${escapeHtml(f.nama || 'Foto')}">` : '<div class="note">Preview tidak tersedia</div>'}
+          <div class="note">${escapeHtml(f.nama || '')}</div>
+        </div>
+      `).join('') || '<div class="note">Tidak ada dokumentasi foto.</div>';
+
+      content.innerHTML = `
+        <p><strong>Tanggal:</strong> ${escapeHtml(d.tanggal)}</p>
+        <p><strong>Lokasi / GI:</strong> ${escapeHtml(d.lokasi)}</p>
+        <p><strong>Jenis Kegiatan:</strong> ${escapeHtml(d.jenis)}</p>
+        <p><strong>Uraian:</strong><br><span style="white-space:pre-line;">${escapeHtml(d.uraian)}</span></p>
+        ${d.keterangan ? `<p><strong>Keterangan:</strong> ${escapeHtml(d.keterangan)}</p>` : ''}
+        <p><strong>Penandatangan:</strong></p>
+        ${ttdHtml}
+        <p><strong>Dokumentasi Foto (${(d.foto || []).length}):</strong></p>
+        <div class="detail-photos">${fotoHtml}</div>
+      `;
+    } catch (err) {
+      title.textContent = 'Gagal Memuat Detail';
+      content.innerHTML = `<span style="color:#b91c1c;">${escapeHtml(err.message)}</span>`;
+    }
+  }
+
+  function closeDetail() {
+    document.getElementById('detailBox').style.display = 'none';
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   addSigner();
   addSigner();
 </script>
