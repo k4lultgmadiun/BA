@@ -115,6 +115,21 @@
       flex-wrap: wrap;
     }
 
+    .draft-banner {
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      color: #0c4a6e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+    }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
 
@@ -274,6 +289,20 @@
       border-radius: 4px;
       background: white;
     }
+    .new-photo-item {
+      border-color: #7dd3fc;
+      background: #f0f9ff;
+    }
+    .photo-quota-bar {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--pln-blue);
+      background: var(--pln-light);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
 
     .btn {
       padding: 8px 14px;
@@ -321,7 +350,12 @@
       pointer-events: none;
     }
 
-    .actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; align-items: center; }
+    .draft-saved-indicator {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-left: auto;
+    }
     #statusMsg {
       margin-top: 16px;
       padding: 12px 14px;
@@ -898,6 +932,13 @@
       <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEditMode()">Batal Edit</button>
     </div>
 
+    <div id="draftBanner" class="draft-banner">
+      <div>
+        <strong>Draf otomatis dipulihkan</strong> — Isian teks Anda sebelumnya tersimpan di browser ini.
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="discardDraft()">Hapus Draft</button>
+    </div>
+
     <form id="baForm">
       <input type="hidden" id="editRow" value="">
 
@@ -905,7 +946,7 @@
       <div class="grid-2">
         <div class="form-group">
           <label for="unitSelect">Unit</label>
-          <select id="unitSelect" onchange="onUnitSelectChange()">
+          <select id="unitSelect" onchange="onUnitSelectChange(); scheduleDraftSave();">
             <option value="UPT Madiun">UPT Madiun</option>
             <option value="ULTG Madiun">ULTG Madiun</option>
             <option value="ULTG Babat">ULTG Babat</option>
@@ -917,30 +958,30 @@
         </div>
         <div class="form-group">
           <label for="tanggal">Tanggal</label>
-          <input type="date" id="tanggal" required oninput="updateTanggalPreview()" onchange="updateTanggalPreview()">
+          <input type="date" id="tanggal" required oninput="updateTanggalPreview(); scheduleDraftSave();" onchange="updateTanggalPreview(); scheduleDraftSave();">
           <div id="tanggalPreview" class="date-preview">-</div>
         </div>
       </div>
 
       <div class="form-group">
         <label for="lokasi">Lokasi / Gardu Induk</label>
-        <input type="text" id="lokasi" placeholder="Contoh: GI Madiun" required>
+        <input type="text" id="lokasi" placeholder="Contoh: GI Madiun" required oninput="scheduleDraftSave()">
       </div>
 
       <div class="form-group">
         <label for="jenis">Jenis Kegiatan</label>
-        <input type="text" id="jenis" placeholder="Masukkan jenis kegiatan" required>
+        <input type="text" id="jenis" placeholder="Masukkan jenis kegiatan" required oninput="scheduleDraftSave()">
       </div>
 
       <div class="form-group">
         <label for="uraian">Uraian Berita Acara</label>
-        <textarea id="uraian" placeholder="Tuliskan detail pelaksanaan kegiatan..." required></textarea>
+        <textarea id="uraian" placeholder="Tuliskan detail pelaksanaan kegiatan..." required oninput="scheduleDraftSave()"></textarea>
         <div class="note">Kalimat penutup otomatis disertakan setelah uraian kegiatan.</div>
       </div>
 
       <div class="form-group">
         <label for="keterangan">Keterangan Tambahan (Opsional)</label>
-        <input type="text" id="keterangan" placeholder="Catatan tambahan bila ada">
+        <input type="text" id="keterangan" placeholder="Catatan tambahan bila ada" oninput="scheduleDraftSave()">
       </div>
 
       <h2>Penandatangan</h2>
@@ -949,7 +990,7 @@
         <button type="button" class="btn btn-secondary btn-sm" onclick="loadMasterUser()">Refresh Pegawai</button>
       </div>
       <div id="signersContainer"></div>
-      <button type="button" class="btn btn-secondary" onclick="addSigner()">+ Tambah Penandatangan</button>
+      <button type="button" class="btn btn-secondary" onclick="addSigner(); scheduleDraftSave();">+ Tambah Penandatangan</button>
 
       <h2>Dokumentasi Foto</h2>
       <div id="existingPhotosWrap" style="display:none; margin-bottom:12px;">
@@ -957,14 +998,22 @@
         <div id="existingPhotosGrid" class="existing-photo-grid"></div>
       </div>
       <div class="form-group">
-        <label for="fotos">Tambah Foto Baru (total maksimal 20 foto)</label>
-        <input type="file" id="fotos" accept="image/*" multiple>
-        <div class="note">Foto dikompres otomatis sebelum dikirim ke Google Drive.</div>
+        <label for="fotos">
+          Tambah Foto Baru (total maksimal 20 foto)
+          <span id="photoQuotaBadge" class="photo-quota-bar">0 / 20 foto</span>
+        </label>
+        <input type="file" id="fotos" accept="image/*" multiple onchange="onNewPhotosSelected(event)">
+        <div class="note">Foto dikompres otomatis sebelum dikirim ke Google Drive. Anda bisa memilih beberapa kali dan menghapus satu per satu jika salah pilih.</div>
+      </div>
+      <div id="newPhotosWrap" style="display:none; margin-bottom:12px;">
+        <label>Preview Foto Baru yang Akan Diunggah</label>
+        <div id="newPhotosGrid" class="existing-photo-grid"></div>
       </div>
 
       <div class="actions">
         <button type="submit" id="submitBtn" class="btn btn-primary">Simpan Berita Acara</button>
         <button type="button" class="btn btn-secondary" onclick="confirmResetForm()">Reset</button>
+        <span id="draftSavedIndicator" class="draft-saved-indicator"></span>
       </div>
       <div id="statusMsg"></div>
     </form>
@@ -1089,6 +1138,7 @@
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzd-4ZFcxdA52y-khGSW_ISaIA4-0uQrwos3CYbmwqSmq8Ky6kFUWQ6iWIt9Wf6jOLJRQ/exec';
   const LOGO_DANANTARA_URL = 'https://raw.githubusercontent.com/k4lultgmadiun/BA/main/Danantara_Indonesia_(no_SW).svg.webp';
   const LOGO_PLN_URL = 'https://raw.githubusercontent.com/k4lultgmadiun/BA/main/Logo_PLN.svg';
+  const DRAFT_STORAGE_KEY = 'ba_upt_madiun_draft_v1';
 
   let riwayatCache = [];
   let riwayatLoaded = false;
@@ -1099,7 +1149,10 @@
   let signerCount = 0;
   let activeDetailData = null;
   let existingPhotosState = [];
+  let newPhotosState = []; // { file, previewUrl, nama }
   let loadingCounter = 0;
+  let isSubmitting = false;
+  let draftSaveTimer = null;
 
   /* =========================================================
      HELPER FORMAT HARI/TANGGAL INDONESIA & PREVIEW
@@ -1154,6 +1207,119 @@
     } else {
       badge.style.display = 'none';
     }
+  }
+
+  /* =========================================================
+     AUTOSAVE DRAFT (LOCALSTORAGE)
+     ========================================================= */
+  function isEditModeActive() {
+    const editRowVal = Number(document.getElementById('editRow').value || 0);
+    return Number.isInteger(editRowVal) && editRowVal >= 2;
+  }
+
+  function scheduleDraftSave() {
+    if (isEditModeActive()) return;
+    clearTimeout(draftSaveTimer);
+    draftSaveTimer = setTimeout(saveDraftNow, 400);
+  }
+
+  function saveDraftNow() {
+    if (isEditModeActive()) return;
+    try {
+      const signers = [];
+      document.querySelectorAll('.signer-card').forEach(card => {
+        const nama = card.querySelector('.sig-nama') ? card.querySelector('.sig-nama').value : '';
+        const jabatan = card.querySelector('.sig-jabatan') ? card.querySelector('.sig-jabatan').value : '';
+        signers.push({ nama, jabatan });
+      });
+
+      const draft = {
+        ultg: getSelectedUnit(),
+        tanggal: document.getElementById('tanggal').value,
+        lokasi: document.getElementById('lokasi').value,
+        jenis: document.getElementById('jenis').value,
+        uraian: document.getElementById('uraian').value,
+        keterangan: document.getElementById('keterangan').value,
+        signers,
+        savedAt: Date.now()
+      };
+
+      const hasMeaningfulContent =
+        draft.lokasi.trim() ||
+        draft.jenis.trim() ||
+        draft.uraian.trim() ||
+        draft.keterangan.trim() ||
+        signers.some(s => s.nama.trim() || s.jabatan.trim());
+
+      const indicator = document.getElementById('draftSavedIndicator');
+      if (!hasMeaningfulContent) {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+        if (indicator) indicator.textContent = '';
+        return;
+      }
+
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+      if (indicator) {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        indicator.textContent = `Draf tersimpan otomatis (${hh}:${mm})`;
+      }
+    } catch (e) {
+      // Abaikan jika localStorage diblokir browser
+    }
+  }
+
+  function clearDraftStorage() {
+    try {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch (e) {}
+    const banner = document.getElementById('draftBanner');
+    if (banner) banner.style.display = 'none';
+    const indicator = document.getElementById('draftSavedIndicator');
+    if (indicator) indicator.textContent = '';
+  }
+
+  function loadDraftIfExists() {
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return false;
+      const draft = JSON.parse(raw);
+      if (!draft || typeof draft !== 'object') return false;
+
+      if (draft.ultg) setUnitValue(draft.ultg);
+      if (draft.tanggal) {
+        document.getElementById('tanggal').value = draft.tanggal;
+        updateTanggalPreview();
+      }
+      if (draft.lokasi) document.getElementById('lokasi').value = draft.lokasi;
+      if (draft.jenis) document.getElementById('jenis').value = draft.jenis;
+      if (draft.uraian) document.getElementById('uraian').value = draft.uraian;
+      if (draft.keterangan) document.getElementById('keterangan').value = draft.keterangan;
+
+      document.getElementById('signersContainer').innerHTML = '';
+      signerCount = 0;
+      const draftSigners = Array.isArray(draft.signers) && draft.signers.length ? draft.signers : [{}, {}];
+      draftSigners.forEach(s => addSigner(s));
+
+      updateHeaderUltg();
+      document.getElementById('draftBanner').style.display = 'flex';
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function discardDraft() {
+    const ok = await showConfirmDialog({
+      title: 'Hapus Draf Tersimpan?',
+      message: 'Isian draf yang dipulihkan akan dikosongkan dan dihapus dari browser.',
+      confirmText: 'Ya, Hapus Draft',
+      type: 'warning'
+    });
+    if (!ok) return;
+    clearDraftStorage();
+    resetForm(true);
   }
 
   /* =========================================================
@@ -1313,6 +1479,7 @@
   document.getElementById('unitManual').addEventListener('input', () => {
     syncUnitHiddenFromControls();
     updateHeaderUltg();
+    scheduleDraftSave();
   });
 
   function normalizeUnitKey(val) {
@@ -1544,6 +1711,7 @@
     namaInput.value = chosenNama;
     jabatanInput.value = chosenJabatan;
     closeSignerSuggestions(id);
+    scheduleDraftSave();
   }
 
   function onSignerNamaInput(id) {
@@ -1561,6 +1729,7 @@
     }
 
     renderSignerSuggestions(id, namaInput.value);
+    scheduleDraftSave();
   }
 
   function onSignerNamaKeyDown(id, event) {
@@ -1679,7 +1848,7 @@
         </div>
         <div class="form-group">
           <label>Jabatan</label>
-          <input type="text" class="sig-jabatan" value="${escapeHtml(initJabatan)}" placeholder="Otomatis terisi saat nama dipilih" required>
+          <input type="text" class="sig-jabatan" value="${escapeHtml(initJabatan)}" placeholder="Otomatis terisi saat nama dipilih" oninput="scheduleDraftSave()" required>
         </div>
       </div>
       <div class="form-group" style="margin-bottom:0;">
@@ -1749,6 +1918,7 @@
 
     const el = document.getElementById(`signer-${id}`);
     if (el) el.remove();
+    scheduleDraftSave();
   }
 
   function initCanvas(canvasId) {
@@ -1851,6 +2021,100 @@
     });
   }
 
+  /* =========================================================
+     PREVIEW & KELOLA FOTO BARU SEBELUM UPLOAD
+     ========================================================= */
+  function updatePhotoQuotaBadge() {
+    const badge = document.getElementById('photoQuotaBadge');
+    if (!badge) return;
+    const total = existingPhotosState.length + newPhotosState.length;
+    badge.textContent = `${total} / 20 foto`;
+    if (total >= 20) {
+      badge.style.background = '#fee2e2';
+      badge.style.color = '#b91c1c';
+    } else {
+      badge.style.background = 'var(--pln-light)';
+      badge.style.color = 'var(--pln-blue)';
+    }
+  }
+
+  async function onNewPhotosSelected(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    const sisaKuota = 20 - (existingPhotosState.length + newPhotosState.length);
+    if (sisaKuota <= 0) {
+      event.target.value = '';
+      await showAlertDialog({
+        title: 'Kuota Foto Penuh',
+        message: 'Total foto sudah mencapai batas maksimal 20 foto.',
+        type: 'warning'
+      });
+      return;
+    }
+
+    const acceptedFiles = files.slice(0, sisaKuota);
+    if (files.length > sisaKuota) {
+      await showAlertDialog({
+        title: 'Sebagian Foto Dilewati',
+        message: `Hanya ${sisaKuota} foto yang dapat ditambahkan agar tidak melebihi batas 20 foto.`,
+        type: 'warning'
+      });
+    }
+
+    acceptedFiles.forEach(file => {
+      const previewUrl = URL.createObjectURL(file);
+      newPhotosState.push({
+        file,
+        previewUrl,
+        nama: file.name
+      });
+    });
+
+    event.target.value = '';
+    renderNewPhotos();
+  }
+
+  function renderNewPhotos() {
+    const wrap = document.getElementById('newPhotosWrap');
+    const grid = document.getElementById('newPhotosGrid');
+    updatePhotoQuotaBadge();
+
+    if (!newPhotosState.length) {
+      wrap.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+
+    wrap.style.display = 'block';
+    grid.innerHTML = newPhotosState.map((item, idx) => `
+      <div class="existing-photo-item new-photo-item">
+        <img src="${item.previewUrl}" alt="${escapeHtml(item.nama)}">
+        <div class="note" style="word-break:break-word;">${escapeHtml(item.nama)}</div>
+        <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;" onclick="removeNewPhoto(${idx})">Hapus</button>
+      </div>
+    `).join('');
+  }
+
+  function removeNewPhoto(idx) {
+    const item = newPhotosState[idx];
+    if (item && item.previewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    newPhotosState.splice(idx, 1);
+    renderNewPhotos();
+  }
+
+  function clearNewPhotos() {
+    newPhotosState.forEach(item => {
+      if (item && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+    newPhotosState = [];
+    const input = document.getElementById('fotos');
+    if (input) input.value = '';
+    renderNewPhotos();
+  }
+
   async function postToGas(bodyObj) {
     const response = await fetch(SCRIPT_URL, {
       method: 'POST',
@@ -1868,6 +2132,7 @@
   function renderExistingPhotos() {
     const wrap = document.getElementById('existingPhotosWrap');
     const grid = document.getElementById('existingPhotosGrid');
+    updatePhotoQuotaBadge();
     if (!existingPhotosState.length) {
       wrap.style.display = 'none';
       grid.innerHTML = '';
@@ -1901,6 +2166,7 @@
     const rowNum = Number(detailObj.row);
     document.getElementById('editRow').value = String(rowNum);
     document.getElementById('editBanner').style.display = 'flex';
+    document.getElementById('draftBanner').style.display = 'none';
     document.getElementById('editNomorLabel').textContent = `${detailObj.nomor} (Baris #${rowNum})`;
     document.getElementById('formHeading').textContent = 'Edit Berita Acara';
     document.getElementById('submitBtn').textContent = 'Simpan Perubahan BA';
@@ -1914,7 +2180,7 @@
     const rawUraian = String(detailObj.uraian || '');
     document.getElementById('uraian').value = rawUraian.replace(/\n*\s*Demikian berita acara ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya\.?\s*$/i, '').trim() || rawUraian;
     document.getElementById('keterangan').value = detailObj.keterangan || '';
-    document.getElementById('fotos').value = '';
+    clearNewPhotos();
 
     existingPhotosState = Array.isArray(detailObj.foto)
       ? detailObj.foto.map(f => ({
@@ -1956,22 +2222,28 @@
     document.getElementById('submitBtn').textContent = 'Simpan Berita Acara';
     existingPhotosState = [];
     renderExistingPhotos();
+    clearNewPhotos();
     resetForm(true);
   }
 
   async function confirmResetForm() {
     const ok = await showConfirmDialog({
       title: 'Reset Formulir?',
-      message: 'Semua isian pada formulir akan dikosongkan kembali.',
+      message: 'Semua isian pada formulir beserta draf dan foto baru yang dipilih akan dikosongkan.',
       confirmText: 'Ya, Reset',
       type: 'warning'
     });
     if (!ok) return;
+    clearDraftStorage();
     resetForm(true);
   }
 
   document.getElementById('baForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    // Cegah duplikasi klik ganda saat sedang proses simpan
+    if (isSubmitting) return;
+
     syncUnitHiddenFromControls();
 
     const unitDipilih = getSelectedUnit();
@@ -1984,21 +2256,21 @@
       return;
     }
 
-    const btn = document.getElementById('submitBtn');
-    const statusMsg = document.getElementById('statusMsg');
-    const editRowVal = Number(document.getElementById('editRow').value || 0);
-    const isEdit = Number.isInteger(editRowVal) && editRowVal >= 2;
-
-    const fotoInput = document.getElementById('fotos');
-    const totalFoto = existingPhotosState.length + fotoInput.files.length;
+    const totalFoto = existingPhotosState.length + newPhotosState.length;
     if (totalFoto > 20) {
       await showAlertDialog({
         title: 'Batas Foto Terlampaui',
-        message: `Total foto maksimal 20 (saat ini ${existingPhotosState.length} foto lama + ${fotoInput.files.length} foto baru).`,
+        message: `Total foto maksimal 20 (saat ini ${existingPhotosState.length} foto lama + ${newPhotosState.length} foto baru).`,
         type: 'warning'
       });
       return;
     }
+
+    isSubmitting = true;
+    const btn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    const editRowVal = Number(document.getElementById('editRow').value || 0);
+    const isEdit = Number.isInteger(editRowVal) && editRowVal >= 2;
 
     btn.disabled = true;
     btn.textContent = isEdit ? 'Menyimpan Perubahan...' : 'Mengompres & Menyimpan...';
@@ -2006,8 +2278,8 @@
 
     showLoading(
       isEdit ? 'Menyimpan Perubahan BA' : 'Menyimpan Berita Acara',
-      fotoInput.files.length > 0
-        ? `Mengompres ${fotoInput.files.length} foto & mengunggah ke Google Drive...`
+      newPhotosState.length > 0
+        ? `Mengompres ${newPhotosState.length} foto & mengunggah ke Google Drive...`
         : 'Mengirim data & tanda tangan ke Google Sheets...'
     );
 
@@ -2036,13 +2308,13 @@
         url: f.url
       }));
 
-      for (let i = 0; i < fotoInput.files.length; i++) {
+      for (let i = 0; i < newPhotosState.length; i++) {
         updateLoadingText(
           isEdit ? 'Menyimpan Perubahan BA' : 'Menyimpan Berita Acara',
-          `Mengompres foto ${i + 1} dari ${fotoInput.files.length}...`
+          `Mengompres foto ${i + 1} dari ${newPhotosState.length}...`
         );
-        const compressed = await compressImage(fotoInput.files[i]);
-        foto.push({ data: compressed, nama: fotoInput.files[i].name });
+        const compressed = await compressImage(newPhotosState[i].file);
+        foto.push({ data: compressed, nama: newPhotosState[i].nama });
       }
 
       updateLoadingText(
@@ -2081,6 +2353,8 @@
       statusMsg.style.display = 'block';
       if (result.sukses) {
         riwayatLoaded = false;
+        if (!isEdit) clearDraftStorage();
+
         const msgSukses = result.pesan || `Berhasil disimpan! Nomor BA: ${result.nomor}`;
         statusMsg.style.background = '#dcfce7';
         statusMsg.style.color = '#166534';
@@ -2092,6 +2366,7 @@
         document.getElementById('formHeading').textContent = 'Buat Berita Acara';
         existingPhotosState = [];
         renderExistingPhotos();
+        clearNewPhotos();
         resetForm(false);
 
         await showAlertDialog({
@@ -2120,6 +2395,7 @@
         type: 'danger'
       });
     } finally {
+      isSubmitting = false;
       const stillEdit = Number(document.getElementById('editRow').value || 0) >= 2;
       btn.disabled = false;
       btn.textContent = stillEdit ? 'Simpan Perubahan BA' : 'Simpan Berita Acara';
@@ -2134,6 +2410,7 @@
     document.getElementById('submitBtn').textContent = 'Simpan Berita Acara';
     existingPhotosState = [];
     renderExistingPhotos();
+    clearNewPhotos();
 
     document.getElementById('baForm').reset();
     document.getElementById('tanggal').valueAsDate = new Date();
@@ -2623,8 +2900,10 @@
 
   window.addEventListener('resize', resizeAllCanvases);
 
-  addSigner();
-  addSigner();
+  if (!loadDraftIfExists()) {
+    addSigner();
+    addSigner();
+  }
   loadMasterUser();
 </script>
 </body>
