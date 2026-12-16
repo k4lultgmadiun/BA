@@ -981,6 +981,19 @@
   }
 
   /* =========================================================
+     HELPER GABUNG JABATAN + UNIT (UPPERCASE)
+     ========================================================= */
+  function formatJabatanDenganUnit(jabatan, unit) {
+    const jab = String(jabatan || '').trim();
+    const un = String(unit || '').trim().toUpperCase();
+    if (!jab && !un) return '';
+    if (!jab) return un;
+    if (!un) return jab;
+    if (jab.toUpperCase().endsWith(un)) return jab;
+    return `${jab} ${un}`;
+  }
+
+  /* =========================================================
      HELPER LOADING SCREEN & CUSTOM MODAL
      ========================================================= */
   function showLoading(title = 'Memproses Data...', subtitle = 'Mohon tunggu sebentar...') {
@@ -1123,8 +1136,6 @@
   document.getElementById('unitManual').addEventListener('input', () => {
     syncUnitHiddenFromControls();
     updateHeaderUltg();
-    updateMasterUserStatusText();
-    refreshAllSignerSuggestions(true);
   });
 
   function normalizeUnitKey(val) {
@@ -1238,32 +1249,13 @@
     }
   }
 
-  function getFilteredMasterUsers() {
-    const selectedUnit = getSelectedUnit();
-    const targetKey = normalizeUnitKey(selectedUnit);
-    if (!targetKey) return masterUserCache;
-
-    return masterUserCache.filter(user => {
-      const resolvedUnit = resolveUserUnit(user.ultg);
-      const parts = resolvedUnit
-        .split(/[,;/|]+/)
-        .map(p => normalizeUnitKey(p || 'UPT Madiun'))
-        .filter(Boolean);
-      return parts.includes(targetKey) || normalizeUnitKey(resolvedUnit) === targetKey;
-    });
-  }
-
   function updateMasterUserStatusText() {
     const statusEl = document.getElementById('masterUserStatus');
-    const selectedUnit = getSelectedUnit() || '(belum dipilih)';
     if (!masterUserCache.length) {
-      statusEl.textContent = `Data MasterUser belum tersedia untuk ${selectedUnit}. Ketik nama secara manual jika diperlukan.`;
+      statusEl.textContent = 'Data MasterUser belum tersedia. Ketik nama dan jabatan secara manual jika diperlukan.';
       return;
     }
-    const filtered = getFilteredMasterUsers();
-    statusEl.textContent = filtered.length
-      ? `Tersedia ${filtered.length} nama untuk ${selectedUnit} (kolom ULTG kosong = UPT Madiun). Ketik awalan nama (misal: A) untuk memunculkan pilihan di bawah.`
-      : `Tidak ada nama khusus untuk ${selectedUnit} di MasterUser. Anda tetap bisa mengetik nama secara manual.`;
+    statusEl.textContent = `Tersedia ${masterUserCache.length} nama pegawai dari seluruh unit. Ketik awalan nama (misal: A) untuk memunculkan pilihan di bawah.`;
   }
 
   function updateHeaderUltg() {
@@ -1276,8 +1268,6 @@
   function onUnitSelectChange() {
     syncUnitHiddenFromControls();
     updateHeaderUltg();
-    updateMasterUserStatusText();
-    refreshAllSignerSuggestions(true);
   }
 
   function switchTab(tabName) {
@@ -1309,14 +1299,15 @@
   }
 
   function getMatchingUsers(queryText) {
-    const pool = getFilteredMasterUsers();
+    const pool = masterUserCache;
     const q = String(queryText || '').trim().toLowerCase();
     if (!q) return pool;
 
     const startsWithMatches = pool.filter(u => u.nama.toLowerCase().startsWith(q));
     const containsMatches = pool.filter(
       u => !u.nama.toLowerCase().startsWith(q) &&
-           (u.nama.toLowerCase().includes(q) || u.jabatan.toLowerCase().includes(q))
+           (u.nama.toLowerCase().includes(q) ||
+            u.jabatanFull.toLowerCase().includes(q))
     );
     return [...startsWithMatches, ...containsMatches];
   }
@@ -1332,15 +1323,15 @@
     const matches = getMatchingUsers(currentQuery);
 
     if (!matches.length) {
-      listEl.innerHTML = `<div class="autocomplete-empty">Tidak ada nama cocok di ${escapeHtml(getSelectedUnit())}. Nama ketikan manual tetap bisa dipakai.</div>`;
+      listEl.innerHTML = `<div class="autocomplete-empty">Tidak ada nama yang cocok di MasterUser. Nama ketikan manual tetap bisa dipakai.</div>`;
       listEl.classList.add('open');
       return;
     }
 
     listEl.innerHTML = matches.map((u, idx) => `
-      <div class="autocomplete-item ${idx === 0 ? 'active' : ''}" data-nama="${escapeAttr(u.nama)}" data-jabatan="${escapeAttr(u.jabatan)}" onmousedown="selectSignerSuggestion(${id}, this)">
+      <div class="autocomplete-item ${idx === 0 ? 'active' : ''}" data-nama="${escapeAttr(u.nama)}" data-jabatan="${escapeAttr(u.jabatanFull)}" onmousedown="selectSignerSuggestion(${id}, this)">
         <span class="autocomplete-nama">${highlightMatch(u.nama, currentQuery)}</span>
-        <span class="autocomplete-jabatan">${escapeHtml(u.jabatan || '-')}</span>
+        <span class="autocomplete-jabatan">${escapeHtml(u.jabatanFull || '-')}</span>
       </div>
     `).join('');
     listEl.classList.add('open');
@@ -1383,11 +1374,11 @@
     const jabatanInput = card.querySelector('.sig-jabatan');
     const typed = namaInput.value.trim();
 
-    const exactMatch = getFilteredMasterUsers().find(
+    const exactMatch = masterUserCache.find(
       u => u.nama.toLowerCase() === typed.toLowerCase()
     );
-    if (exactMatch && exactMatch.jabatan) {
-      jabatanInput.value = exactMatch.jabatan;
+    if (exactMatch && exactMatch.jabatanFull) {
+      jabatanInput.value = exactMatch.jabatanFull;
     }
 
     renderSignerSuggestions(id, namaInput.value);
@@ -1425,31 +1416,21 @@
     }
   }
 
-  function refreshAllSignerSuggestions(resetIfNotInUltg = false) {
-    const filteredUsers = getFilteredMasterUsers();
-
+  function syncExistingSignersWithMasterUser() {
     document.querySelectorAll('.signer-card').forEach(card => {
-      const cardId = Number(String(card.id || '').replace('signer-', ''));
       const namaInput = card.querySelector('.sig-nama');
       const jabatanInput = card.querySelector('.sig-jabatan');
-      const listEl = card.querySelector('.autocomplete-list');
       if (!namaInput) return;
 
       const currentNama = namaInput.value.trim();
-      const matchedInUltg = filteredUsers.find(
+      if (!currentNama) return;
+
+      const matched = masterUserCache.find(
         u => String(u.nama || '').trim().toLowerCase() === currentNama.toLowerCase()
       );
-
-      if (matchedInUltg) {
-        namaInput.value = matchedInUltg.nama;
-        if (matchedInUltg.jabatan) jabatanInput.value = matchedInUltg.jabatan;
-      } else if (resetIfNotInUltg && currentNama) {
-        namaInput.value = '';
-        jabatanInput.value = '';
-      }
-
-      if (listEl && listEl.classList.contains('open')) {
-        renderSignerSuggestions(cardId, namaInput.value);
+      if (matched) {
+        namaInput.value = matched.nama;
+        if (matched.jabatanFull) jabatanInput.value = matched.jabatanFull;
       }
     });
   }
@@ -1467,10 +1448,13 @@
         ? json.data
             .map(item => {
               const rawUltg = String(item.ultg || item.unit || item.ultg_unit || '').trim();
+              const resolvedUnit = resolveUserUnit(rawUltg);
+              const rawJabatan = String(item.jabatan || '').trim();
               return {
                 nama: String(item.nama || '').trim(),
-                jabatan: String(item.jabatan || '').trim(),
-                ultg: resolveUserUnit(rawUltg)
+                jabatan: rawJabatan,
+                ultg: resolvedUnit,
+                jabatanFull: formatJabatanDenganUnit(rawJabatan, resolvedUnit)
               };
             })
             .filter(item => item.nama)
@@ -1478,7 +1462,7 @@
 
       rebuildUnitDropdowns();
       updateMasterUserStatusText();
-      refreshAllSignerSuggestions(false);
+      syncExistingSignersWithMasterUser();
     } catch (err) {
       statusEl.textContent = `MasterUser belum dapat dimuat (${err.message}). Anda tetap bisa mengetik nama secara manual.`;
     } finally {
@@ -1507,7 +1491,7 @@
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Nama (sesuai Unit di MasterUser)</label>
+          <label>Nama</label>
           <div class="autocomplete-wrap">
             <input type="text" class="sig-nama" value="${escapeHtml(initNama)}" placeholder="Ketik huruf awal nama (misal: A)..." autocomplete="off" onfocus="closeAllSignerSuggestions(${id}); renderSignerSuggestions(${id}, this.value)" oninput="onSignerNamaInput(${id})" onkeydown="onSignerNamaKeyDown(${id}, event)" required>
             <div class="autocomplete-list" id="acList-${id}"></div>
@@ -1763,7 +1747,6 @@
     renderExistingPhotos();
 
     updateHeaderUltg();
-    updateMasterUserStatusText();
 
     document.getElementById('signersContainer').innerHTML = '';
     signerCount = 0;
@@ -1975,7 +1958,6 @@
     document.getElementById('tanggal').valueAsDate = new Date();
     setUnitValue('UPT Madiun');
     updateHeaderUltg();
-    updateMasterUserStatusText();
     document.getElementById('signersContainer').innerHTML = '';
     signerCount = 0;
     addSigner();
