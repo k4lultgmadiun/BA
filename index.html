@@ -108,6 +108,7 @@
     textarea { min-height: 110px; resize: vertical; }
     .note { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
 
+    /* Autocomplete dropdown di bawah input nama */
     .autocomplete-wrap {
       position: relative;
     }
@@ -442,82 +443,9 @@
     .print-uraian {
       white-space: pre-line;
       line-height: 1.5;
-      margin: 4px 0 18px;
+      margin: 4px 0 10px;
       font-size: 10.5pt;
       color: #000;
-    }
-    .print-ttd-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      margin-top: 8px;
-      margin-bottom: 18px;
-      align-items: stretch;
-      page-break-inside: avoid;
-    }
-    .print-ttd-card {
-      border: 1.2px solid #475569;
-      border-radius: 6px;
-      padding: 12px 14px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      height: 100%;
-      min-height: 215px;
-      background: #fff;
-    }
-    .print-ttd-jabatan {
-      font-weight: 700;
-      font-size: 9.8pt;
-      line-height: 1.3;
-      text-transform: uppercase;
-      color: #0f172a;
-    }
-    .print-ttd-sig-box {
-      height: 82px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 10px 0;
-    }
-    .print-ttd-sig-box img {
-      max-height: 78px;
-      max-width: 165px;
-      object-fit: contain;
-      display: block;
-    }
-    .print-ttd-nama {
-      font-weight: 700;
-      font-size: 10pt;
-      text-decoration: underline;
-      text-transform: uppercase;
-      color: #0f172a;
-    }
-    .print-foto-section {
-      margin-top: 14px;
-      page-break-inside: avoid;
-    }
-    .print-foto-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-top: 8px;
-    }
-    .print-foto-item {
-      border: 1px solid #64748b;
-      border-radius: 4px;
-      padding: 8px;
-      text-align: center;
-      page-break-inside: avoid;
-      font-size: 9pt;
-      color: #0f172a;
-      background: #fff;
-    }
-    .print-foto-item img {
-      width: 100%;
-      max-height: 215px;
-      object-fit: contain;
     }
     @media (max-width: 640px) {
       .ba-doc-sheet { padding: 14px; }
@@ -527,7 +455,6 @@
       .print-logo-right img { max-height: 38px; max-width: 64px; }
       .print-kop-center h2 { font-size: 10.5pt; }
       .print-kop-center p { font-size: 8.5pt; }
-      .print-ttd-grid, .print-foto-grid { grid-template-columns: 1fr; }
     }
 
     #printArea {
@@ -565,7 +492,6 @@
       #printArea .print-logo-right img { max-height: 52px; max-width: 110px; }
       #printArea .print-kop-center h2 { font-size: 13pt; }
       #printArea .print-kop-center p { font-size: 9.8pt; }
-      #printArea .print-ttd-grid, #printArea .print-foto-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -1573,7 +1499,7 @@
     const content = document.getElementById('detailContent');
     box.style.display = 'block';
     title.textContent = 'Memuat Detail BA...';
-    content.innerHTML = 'Mengambil data & lampiran dari Google Drive...';
+    content.innerHTML = 'Mengambil data dari Google Sheets...';
     activeDetailData = null;
 
     try {
@@ -1623,26 +1549,7 @@
   }
 
   function buildDocumentSheetHtml(d) {
-    const ttdList = Array.isArray(d.ttd) ? d.ttd : [];
-    const fotoList = Array.isArray(d.foto) ? d.foto : [];
     const unitText = d.ultg || 'UPT Madiun';
-
-    const ttdCardsHtml = ttdList.map(t => `
-      <div class="print-ttd-card">
-        <div class="print-ttd-jabatan">${escapeHtml(t.jabatan || '-')}</div>
-        <div class="print-ttd-sig-box">
-          ${t.data ? `<img src="${t.data}" alt="TTD">` : '<span style="color:#64748b; font-style:italic;">(Tanda tangan)</span>'}
-        </div>
-        <div class="print-ttd-nama">${escapeHtml(t.nama || '-')}</div>
-      </div>
-    `).join('');
-
-    const fotoCardsHtml = fotoList.map((f, idx) => `
-      <div class="print-foto-item">
-        ${f.data ? `<img src="${f.data}" alt="${escapeHtml(f.nama || `Foto ${idx + 1}`)}">` : '<div style="padding:30px;">Gambar tidak tersedia</div>'}
-        <div style="margin-top:5px;">${escapeHtml(f.nama || `Dokumentasi ${idx + 1}`)}</div>
-      </div>
-    `).join('');
 
     return `
       <div class="ba-doc-sheet">
@@ -1696,18 +1603,6 @@
 
         <div class="print-section-label">Uraian Pelaksanaan:</div>
         <div class="print-uraian">${escapeHtml(d.uraian || '')}</div>
-
-        ${ttdCardsHtml ? `
-          <div class="print-section-label">Penandatangan:</div>
-          <div class="print-ttd-grid">${ttdCardsHtml}</div>
-        ` : ''}
-
-        ${fotoCardsHtml ? `
-          <div class="print-foto-section">
-            <div class="print-section-label">Dokumentasi Foto (${fotoList.length}):</div>
-            <div class="print-foto-grid">${fotoCardsHtml}</div>
-          </div>
-        ` : ''}
       </div>
     `;
   }
