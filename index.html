@@ -214,7 +214,7 @@
       <div class="grid-2">
         <div class="form-group">
           <label for="ultg">Unit Layanan (ULTG)</label>
-          <select id="ultg" required onchange="updateHeaderUltg()">
+          <select id="ultg" required onchange="handleUltgChange()">
             <option value="ULTG MADIUN">ULTG Madiun</option>
             <option value="ULTG BABAT">ULTG Babat</option>
             <option value="ULTG KEDIRI">ULTG Kediri</option>
@@ -323,9 +323,54 @@
   document.getElementById('tanggal').valueAsDate = new Date();
   updateHeaderUltg();
 
+  function normalizeUltg(val) {
+    return String(val || '')
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, ' ');
+  }
+
+  function getSelectedUltg() {
+    return normalizeUltg(document.getElementById('ultg').value || 'ULTG MADIUN');
+  }
+
+  function getFilteredMasterUsers() {
+    const selectedUltg = getSelectedUltg();
+    if (!selectedUltg) return masterUserCache;
+
+    return masterUserCache.filter(user => {
+      const rawUltg = String(user.ultg || '').trim();
+      if (!rawUltg) return false;
+      const parts = rawUltg
+        .split(/[,;/|]+/)
+        .map(p => normalizeUltg(p))
+        .filter(Boolean);
+      return parts.includes(selectedUltg) || normalizeUltg(rawUltg) === selectedUltg;
+    });
+  }
+
+  function updateMasterUserStatusText() {
+    const statusEl = document.getElementById('masterUserStatus');
+    const selectedUltg = getSelectedUltg();
+    if (!masterUserCache.length) {
+      statusEl.textContent = `Data MasterUser belum tersedia untuk ${selectedUltg}. Pilih "-- Input Nama Manual --" jika diperlukan.`;
+      return;
+    }
+    const filtered = getFilteredMasterUsers();
+    statusEl.textContent = filtered.length
+      ? `Menampilkan ${filtered.length} nama untuk ${selectedUltg}. Pilih nama dulu, jabatan mengikuti otomatis.`
+      : `Tidak ada nama khusus untuk ${selectedUltg} di MasterUser. Pilih "-- Input Nama Manual --" untuk mengisi manual.`;
+  }
+
   function updateHeaderUltg() {
     const val = document.getElementById('ultg').value || 'ULTG MADIUN';
     document.getElementById('headerSubtitle').textContent = 'UPT MADIUN | ' + val;
+  }
+
+  function handleUltgChange() {
+    updateHeaderUltg();
+    updateMasterUserStatusText();
+    refreshAllSignerDropdowns(true);
   }
 
   function switchTab(tabName) {
@@ -340,15 +385,16 @@
     }
   }
 
-  function buildMasterUserOptions(selectedNama = '') {
-    const baseOption = '<option value="">-- Pilih Nama dari MasterUser --</option>';
-    const options = masterUserCache.map(u => {
+  function buildMasterUserOptions(selectedNama = '', isManual = false) {
+    const filteredUsers = getFilteredMasterUsers();
+    const baseOption = '<option value="">-- Pilih Nama sesuai ULTG --</option>';
+    const options = filteredUsers.map(u => {
       const nama = String(u.nama || '').trim();
       const jabatan = String(u.jabatan || '').trim();
-      const isSelected = selectedNama && nama === selectedNama ? 'selected' : '';
+      const isSelected = !isManual && selectedNama && nama === selectedNama ? 'selected' : '';
       return `<option value="${escapeHtml(nama)}" data-jabatan="${escapeHtml(jabatan)}" ${isSelected}>${escapeHtml(nama)}</option>`;
     }).join('');
-    const manualOption = `<option value="__MANUAL__" ${selectedNama === '__MANUAL__' ? 'selected' : ''}>-- Input Nama Manual --</option>`;
+    const manualOption = `<option value="__MANUAL__" ${isManual ? 'selected' : ''}>-- Input Nama Manual --</option>`;
     return baseOption + options + manualOption;
   }
 
@@ -383,20 +429,33 @@
     jabatanInput.value = jabatanOtomatis;
   }
 
-  function refreshAllSignerDropdowns() {
+  function refreshAllSignerDropdowns(resetIfNotInUltg = false) {
+    const filteredUsers = getFilteredMasterUsers();
+
     document.querySelectorAll('.signer-card').forEach(card => {
       const selectEl = card.querySelector('.sig-nama-select');
       const namaInput = card.querySelector('.sig-nama');
       const jabatanInput = card.querySelector('.sig-jabatan');
       if (!selectEl) return;
 
+      const wasManual = selectEl.value === '__MANUAL__';
       const currentNama = namaInput ? namaInput.value.trim() : '';
-      const matched = masterUserCache.find(u => String(u.nama || '').trim() === currentNama);
+      const matchedInUltg = filteredUsers.find(u => String(u.nama || '').trim() === currentNama);
 
-      selectEl.innerHTML = buildMasterUserOptions(matched ? matched.nama : (selectEl.value === '__MANUAL__' ? '__MANUAL__' : ''));
-      if (matched) {
-        jabatanInput.value = matched.jabatan || jabatanInput.value;
+      if (matchedInUltg) {
+        selectEl.innerHTML = buildMasterUserOptions(matchedInUltg.nama, false);
+        jabatanInput.value = matchedInUltg.jabatan || jabatanInput.value;
         namaInput.style.display = 'none';
+      } else if (wasManual) {
+        selectEl.innerHTML = buildMasterUserOptions('', true);
+        namaInput.style.display = 'block';
+      } else {
+        selectEl.innerHTML = buildMasterUserOptions('', false);
+        if (resetIfNotInUltg) {
+          namaInput.value = '';
+          jabatanInput.value = '';
+          namaInput.style.display = 'none';
+        }
       }
     });
   }
@@ -413,16 +472,14 @@
         ? json.data
             .map(item => ({
               nama: String(item.nama || '').trim(),
-              jabatan: String(item.jabatan || '').trim()
+              jabatan: String(item.jabatan || '').trim(),
+              ultg: String(item.ultg || item.unit || item.ultg_unit || '').trim()
             }))
             .filter(item => item.nama)
         : [];
 
-      statusEl.textContent = masterUserCache.length
-        ? `MasterUser aktif (${masterUserCache.length} nama). Pilih Nama terlebih dahulu agar Jabatan terisi otomatis.`
-        : 'Data MasterUser kosong. Pilih "-- Input Nama Manual --" untuk mengisi nama & jabatan.';
-
-      refreshAllSignerDropdowns();
+      updateMasterUserStatusText();
+      refreshAllSignerDropdowns(false);
     } catch (err) {
       statusEl.textContent = `MasterUser belum dapat dimuat (${err.message}). Gunakan "-- Input Nama Manual --" jika diperlukan.`;
     }
@@ -442,7 +499,7 @@
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Nama (dari MasterUser)</label>
+          <label>Nama (sesuai ULTG di MasterUser)</label>
           <select class="sig-nama-select" onchange="onSelectSignerNama(${id})">
             ${buildMasterUserOptions()}
           </select>
@@ -646,7 +703,7 @@
   function resetForm(clearMessage = true) {
     document.getElementById('baForm').reset();
     document.getElementById('tanggal').valueAsDate = new Date();
-    updateHeaderUltg();
+    handleUltgChange();
     document.getElementById('signersContainer').innerHTML = '';
     signerCount = 0;
     addSigner();
