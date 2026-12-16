@@ -108,6 +108,63 @@
     textarea { min-height: 110px; resize: vertical; }
     .note { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
 
+    /* Autocomplete dropdown di bawah input nama */
+    .autocomplete-wrap {
+      position: relative;
+    }
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid var(--pln-blue);
+      border-radius: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 40;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+      display: none;
+    }
+    .autocomplete-list.open {
+      display: block;
+    }
+    .autocomplete-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+    .autocomplete-item:hover,
+    .autocomplete-item.active {
+      background: var(--pln-light);
+    }
+    .autocomplete-nama {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #0f172a;
+    }
+    .autocomplete-nama mark {
+      background: #fde047;
+      color: #0f172a;
+      padding: 0 1px;
+      border-radius: 2px;
+    }
+    .autocomplete-jabatan {
+      font-size: 0.78rem;
+      color: #475569;
+    }
+    .autocomplete-empty {
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      color: #64748b;
+    }
+
     .signer-card {
       border: 1px solid var(--border);
       padding: 16px;
@@ -639,7 +696,7 @@
     syncUnitHiddenFromControls();
     updateHeaderUltg();
     updateMasterUserStatusText();
-    refreshAllSignerDropdowns(true);
+    refreshAllSignerSuggestions(true);
   });
 
   function normalizeUnitKey(val) {
@@ -773,13 +830,13 @@
     const statusEl = document.getElementById('masterUserStatus');
     const selectedUnit = getSelectedUnit() || '(belum dipilih)';
     if (!masterUserCache.length) {
-      statusEl.textContent = `Data MasterUser belum tersedia untuk ${selectedUnit}. Pilih "-- Input Nama Manual --" jika diperlukan.`;
+      statusEl.textContent = `Data MasterUser belum tersedia untuk ${selectedUnit}. Ketik nama secara manual jika diperlukan.`;
       return;
     }
     const filtered = getFilteredMasterUsers();
     statusEl.textContent = filtered.length
-      ? `Menampilkan ${filtered.length} nama untuk ${selectedUnit} (kolom ULTG kosong otomatis dianggap UPT Madiun). Pilih nama dulu, jabatan mengikuti otomatis.`
-      : `Tidak ada nama khusus untuk ${selectedUnit} di MasterUser. Pilih "-- Input Nama Manual --" untuk mengisi manual.`;
+      ? `Tersedia ${filtered.length} nama untuk ${selectedUnit} (kolom ULTG kosong = UPT Madiun). Ketik awalan nama (misal: A) untuk memunculkan pilihan di bawah.`
+      : `Tidak ada nama khusus untuk ${selectedUnit} di MasterUser. Anda tetap bisa mengetik nama secara manual.`;
   }
 
   function updateHeaderUltg() {
@@ -793,7 +850,7 @@
     syncUnitHiddenFromControls();
     updateHeaderUltg();
     updateMasterUserStatusText();
-    refreshAllSignerDropdowns(true);
+    refreshAllSignerSuggestions(true);
   }
 
   function switchTab(tabName) {
@@ -810,77 +867,164 @@
     }
   }
 
-  function buildMasterUserOptions(selectedNama = '', isManual = false) {
-    const filteredUsers = getFilteredMasterUsers();
-    const baseOption = '<option value="">-- Pilih Nama sesuai Unit --</option>';
-    const options = filteredUsers.map(u => {
-      const nama = String(u.nama || '').trim();
-      const jabatan = String(u.jabatan || '').trim();
-      const isSelected = !isManual && selectedNama && nama === selectedNama ? 'selected' : '';
-      return `<option value="${escapeHtml(nama)}" data-jabatan="${escapeHtml(jabatan)}" ${isSelected}>${escapeHtml(nama)}</option>`;
-    }).join('');
-    const manualOption = `<option value="__MANUAL__" ${isManual ? 'selected' : ''}>-- Input Nama Manual --</option>`;
-    return baseOption + options + manualOption;
+  function highlightMatch(text, query) {
+    const str = String(text || '');
+    const q = String(query || '').trim();
+    if (!q) return escapeHtml(str);
+
+    const idx = str.toLowerCase().indexOf(q.toLowerCase());
+    if (idx === -1) return escapeHtml(str);
+
+    const before = str.slice(0, idx);
+    const match = str.slice(idx, idx + q.length);
+    const after = str.slice(idx + q.length);
+    return `${escapeHtml(before)}<mark>${escapeHtml(match)}</mark>${escapeHtml(after)}`;
   }
 
-  function onSelectSignerNama(id) {
+  function getMatchingUsers(queryText) {
+    const pool = getFilteredMasterUsers();
+    const q = String(queryText || '').trim().toLowerCase();
+    if (!q) return pool;
+
+    // Prioritaskan nama yang diawali dengan ketikan (misal: ketik "A" -> semua awalan A di atas)
+    const startsWithMatches = pool.filter(u => u.nama.toLowerCase().startsWith(q));
+    const containsMatches = pool.filter(
+      u => !u.nama.toLowerCase().startsWith(q) &&
+           (u.nama.toLowerCase().includes(q) || u.jabatan.toLowerCase().includes(q))
+    );
+    return [...startsWithMatches, ...containsMatches];
+  }
+
+  function renderSignerSuggestions(id, queryText = null) {
     const card = document.getElementById(`signer-${id}`);
     if (!card) return;
-    const selectEl = card.querySelector('.sig-nama-select');
-    const namaInput = card.querySelector('.sig-nama');
-    const jabatanInput = card.querySelector('.sig-jabatan');
+    const inputEl = card.querySelector('.sig-nama');
+    const listEl = card.querySelector('.autocomplete-list');
+    if (!inputEl || !listEl) return;
 
-    const chosenVal = selectEl.value;
-    if (!chosenVal) {
-      namaInput.value = '';
-      jabatanInput.value = '';
-      namaInput.style.display = 'none';
+    const currentQuery = queryText !== null ? queryText : inputEl.value;
+    const matches = getMatchingUsers(currentQuery);
+
+    if (!matches.length) {
+      listEl.innerHTML = `<div class="autocomplete-empty">Tidak ada nama cocok di ${escapeHtml(getSelectedUnit())}. Nama ketikan manual tetap bisa dipakai.</div>`;
+      listEl.classList.add('open');
       return;
     }
 
-    if (chosenVal === '__MANUAL__') {
-      namaInput.style.display = 'block';
-      namaInput.value = '';
-      namaInput.focus();
-      jabatanInput.value = '';
-      return;
-    }
-
-    namaInput.style.display = 'none';
-    namaInput.value = chosenVal;
-
-    const selectedOpt = selectEl.options[selectEl.selectedIndex];
-    const jabatanOtomatis = selectedOpt ? (selectedOpt.getAttribute('data-jabatan') || '') : '';
-    jabatanInput.value = jabatanOtomatis;
+    listEl.innerHTML = matches.map((u, idx) => `
+      <div class="autocomplete-item ${idx === 0 ? 'active' : ''}" data-nama="${escapeAttr(u.nama)}" data-jabatan="${escapeAttr(u.jabatan)}" onmousedown="selectSignerSuggestion(${id}, this)">
+        <span class="autocomplete-nama">${highlightMatch(u.nama, currentQuery)}</span>
+        <span class="autocomplete-jabatan">${escapeHtml(u.jabatan || '-')}</span>
+      </div>
+    `).join('');
+    listEl.classList.add('open');
   }
 
-  function refreshAllSignerDropdowns(resetIfNotInUltg = false) {
+  function closeSignerSuggestions(id) {
+    const card = document.getElementById(`signer-${id}`);
+    if (!card) return;
+    const listEl = card.querySelector('.autocomplete-list');
+    if (listEl) listEl.classList.remove('open');
+  }
+
+  function closeAllSignerSuggestions(exceptId = null) {
+    document.querySelectorAll('.signer-card').forEach(card => {
+      const cardId = Number(String(card.id || '').replace('signer-', ''));
+      if (exceptId !== null && cardId === Number(exceptId)) return;
+      const listEl = card.querySelector('.autocomplete-list');
+      if (listEl) listEl.classList.remove('open');
+    });
+  }
+
+  function selectSignerSuggestion(id, itemEl) {
+    const card = document.getElementById(`signer-${id}`);
+    if (!card || !itemEl) return;
+
+    const namaInput = card.querySelector('.sig-nama');
+    const jabatanInput = card.querySelector('.sig-jabatan');
+    const chosenNama = itemEl.getAttribute('data-nama') || '';
+    const chosenJabatan = itemEl.getAttribute('data-jabatan') || '';
+
+    namaInput.value = chosenNama;
+    jabatanInput.value = chosenJabatan;
+    closeSignerSuggestions(id);
+  }
+
+  function onSignerNamaInput(id) {
+    const card = document.getElementById(`signer-${id}`);
+    if (!card) return;
+    const namaInput = card.querySelector('.sig-nama');
+    const jabatanInput = card.querySelector('.sig-jabatan');
+    const typed = namaInput.value.trim();
+
+    // Jika ketikan persis cocok dengan salah satu nama di unit aktif, otomatis isi jabatan
+    const exactMatch = getFilteredMasterUsers().find(
+      u => u.nama.toLowerCase() === typed.toLowerCase()
+    );
+    if (exactMatch && exactMatch.jabatan) {
+      jabatanInput.value = exactMatch.jabatan;
+    }
+
+    renderSignerSuggestions(id, namaInput.value);
+  }
+
+  function onSignerNamaKeyDown(id, event) {
+    const card = document.getElementById(`signer-${id}`);
+    if (!card) return;
+    const listEl = card.querySelector('.autocomplete-list');
+    if (!listEl || !listEl.classList.contains('open')) return;
+
+    const items = Array.from(listEl.querySelectorAll('.autocomplete-item'));
+    if (!items.length) return;
+
+    let activeIdx = items.findIndex(el => el.classList.contains('active'));
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIdx = (activeIdx + 1) % items.length;
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIdx = (activeIdx - 1 + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      const chosen = items[activeIdx >= 0 ? activeIdx : 0];
+      if (chosen) {
+        event.preventDefault();
+        selectSignerSuggestion(id, chosen);
+      }
+    } else if (event.key === 'Escape') {
+      closeSignerSuggestions(id);
+    }
+  }
+
+  function refreshAllSignerSuggestions(resetIfNotInUltg = false) {
     const filteredUsers = getFilteredMasterUsers();
 
     document.querySelectorAll('.signer-card').forEach(card => {
-      const selectEl = card.querySelector('.sig-nama-select');
+      const cardId = Number(String(card.id || '').replace('signer-', ''));
       const namaInput = card.querySelector('.sig-nama');
       const jabatanInput = card.querySelector('.sig-jabatan');
-      if (!selectEl) return;
+      const listEl = card.querySelector('.autocomplete-list');
+      if (!namaInput) return;
 
-      const wasManual = selectEl.value === '__MANUAL__';
-      const currentNama = namaInput ? namaInput.value.trim() : '';
-      const matchedInUltg = filteredUsers.find(u => String(u.nama || '').trim() === currentNama);
+      const currentNama = namaInput.value.trim();
+      const matchedInUltg = filteredUsers.find(
+        u => String(u.nama || '').trim().toLowerCase() === currentNama.toLowerCase()
+      );
 
       if (matchedInUltg) {
-        selectEl.innerHTML = buildMasterUserOptions(matchedInUltg.nama, false);
-        jabatanInput.value = matchedInUltg.jabatan || jabatanInput.value;
-        namaInput.style.display = 'none';
-      } else if (wasManual) {
-        selectEl.innerHTML = buildMasterUserOptions('', true);
-        namaInput.style.display = 'block';
-      } else {
-        selectEl.innerHTML = buildMasterUserOptions('', false);
-        if (resetIfNotInUltg) {
-          namaInput.value = '';
-          jabatanInput.value = '';
-          namaInput.style.display = 'none';
-        }
+        namaInput.value = matchedInUltg.nama;
+        if (matchedInUltg.jabatan) jabatanInput.value = matchedInUltg.jabatan;
+      } else if (resetIfNotInUltg && currentNama) {
+        namaInput.value = '';
+        jabatanInput.value = '';
+      }
+
+      if (listEl && listEl.classList.contains('open')) {
+        renderSignerSuggestions(cardId, namaInput.value);
       }
     });
   }
@@ -908,9 +1052,9 @@
 
       rebuildUnitDropdowns();
       updateMasterUserStatusText();
-      refreshAllSignerDropdowns(false);
+      refreshAllSignerSuggestions(false);
     } catch (err) {
-      statusEl.textContent = `MasterUser belum dapat dimuat (${err.message}). Gunakan "-- Input Nama Manual --" jika diperlukan.`;
+      statusEl.textContent = `MasterUser belum dapat dimuat (${err.message}). Anda tetap bisa mengetik nama secara manual.`;
     }
   }
 
@@ -928,14 +1072,6 @@
     const initSigNamaFile = initialData ? String(initialData.namaFile || '').trim() : '';
     const initSigPreview = initialData && initialData.data ? String(initialData.data) : '';
 
-    const matchedUser = initNama
-      ? getFilteredMasterUsers().find(u => String(u.nama || '').trim() === initNama) ||
-        masterUserCache.find(u => String(u.nama || '').trim() === initNama)
-      : null;
-
-    const isManualInit = Boolean(initNama && !matchedUser);
-    const selectHtml = buildMasterUserOptions(matchedUser ? matchedUser.nama : '', isManualInit);
-
     div.innerHTML = `
       <div class="signer-header">
         <span>Penandatangan ${id}</span>
@@ -944,15 +1080,15 @@
       <div class="grid-2">
         <div class="form-group">
           <label>Nama (sesuai Unit di MasterUser)</label>
-          <select class="sig-nama-select" onchange="onSelectSignerNama(${id})">
-            ${selectHtml}
-          </select>
-          <input type="text" class="sig-nama" value="${escapeHtml(initNama)}" placeholder="Ketik nama lengkap manual" style="display:${isManualInit ? 'block' : 'none'}; margin-top:8px;" required>
-          <div class="note">Pilih nama dulu, jabatan akan mengikuti otomatis.</div>
+          <div class="autocomplete-wrap">
+            <input type="text" class="sig-nama" value="${escapeHtml(initNama)}" placeholder="Ketik huruf awal nama (misal: A)..." autocomplete="off" onfocus="closeAllSignerSuggestions(${id}); renderSignerSuggestions(${id}, this.value)" oninput="onSignerNamaInput(${id})" onkeydown="onSignerNamaKeyDown(${id}, event)" required>
+            <div class="autocomplete-list" id="acList-${id}"></div>
+          </div>
+          <div class="note">Ketik nama untuk memunculkan daftar di bawah, lalu klik nama.</div>
         </div>
         <div class="form-group">
           <label>Jabatan</label>
-          <input type="text" class="sig-jabatan" value="${escapeHtml(initJabatan)}" placeholder="Otomatis terisi sesuai kolom jabatan" required>
+          <input type="text" class="sig-jabatan" value="${escapeHtml(initJabatan)}" placeholder="Otomatis terisi saat nama dipilih" required>
         </div>
       </div>
       <div class="form-group" style="margin-bottom:0;">
@@ -978,6 +1114,12 @@
     container.appendChild(div);
     initCanvas(`canvas-${id}`);
   }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.autocomplete-wrap')) {
+      closeAllSignerSuggestions(null);
+    }
+  });
 
   function clearExistingSig(id) {
     const card = document.getElementById(`signer-${id}`);
@@ -1211,10 +1353,7 @@
     try {
       const ttd = [];
       document.querySelectorAll('.signer-card').forEach(card => {
-        const selectEl = card.querySelector('.sig-nama-select');
-        const manualNama = card.querySelector('.sig-nama').value.trim();
-        const selectedNama = selectEl && selectEl.value && selectEl.value !== '__MANUAL__' ? selectEl.value.trim() : '';
-        const nama = manualNama || selectedNama;
+        const nama = card.querySelector('.sig-nama').value.trim();
         const jabatan = card.querySelector('.sig-jabatan').value.trim();
         const canvas = card.querySelector('canvas');
         const existingId = card.querySelector('.sig-existing-id') ? card.querySelector('.sig-existing-id').value.trim() : '';
