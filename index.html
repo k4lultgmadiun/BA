@@ -452,19 +452,20 @@
       gap: 16px;
       margin-top: 14px;
       margin-bottom: 18px;
-      align-items: stretch;
+      align-items: start;
       page-break-inside: avoid;
     }
     .print-ttd-card {
       border: none;
       border-radius: 6px;
-      padding: 12px 14px;
+      padding: 8px 12px;
       text-align: center;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      height: 100%;
-      min-height: 215px;
+      justify-content: flex-start;
+      align-items: center;
+      height: auto;
+      min-height: unset;
       background: transparent;
     }
     /* Jika jumlah penandatangan ganjil, item terakhir otomatis di tengah bawah */
@@ -481,15 +482,15 @@
       color: #000000;
     }
     .print-ttd-sig-box {
-      height: 82px;
+      height: 64px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 10px 0;
+      margin: 6px 0;
     }
     .print-ttd-sig-box img {
-      max-height: 78px;
-      max-width: 165px;
+      max-height: 62px;
+      max-width: 155px;
       object-fit: contain;
       display: block;
     }
