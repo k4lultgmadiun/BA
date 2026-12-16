@@ -290,8 +290,58 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
+
+    /* =========================================================
+       PANEL FILTER & SORT RIWAYAT BA
+       ========================================================= */
+    .filter-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr 1fr 1.4fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .filter-field label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .filter-field input[type="text"],
+    .filter-field input[type="date"],
+    .filter-field select {
+      padding: 7px 9px;
+      font-size: 0.85rem;
+      height: 35px;
+    }
+    .filter-reset-wrap {
+      display: flex;
+      align-items: center;
+    }
+    .filter-reset-wrap .btn {
+      height: 35px;
+      white-space: nowrap;
+    }
+    @media (max-width: 860px) {
+      .filter-panel {
+        grid-template-columns: 1fr 1fr;
+      }
+      .filter-field-search {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 480px) {
+      .filter-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
@@ -309,6 +359,27 @@
       color: var(--pln-blue);
       font-weight: 700;
     }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    th.sortable:hover {
+      background: #d6e6f7;
+    }
+    .sort-indicator {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.72rem;
+      opacity: 0.55;
+    }
+    th.sortable.sorted-asc .sort-indicator,
+    th.sortable.sorted-desc .sort-indicator {
+      opacity: 1;
+      color: var(--pln-dark);
+    }
+
     .aksi-group {
       display: flex;
       gap: 5px;
@@ -855,15 +926,50 @@
   <div id="panelRiwayat" class="tab-panel">
     <div class="toolbar">
       <h2 style="margin:0; border:none; padding:0;">Riwayat Berita Acara</h2>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <select id="filterUltg" onchange="renderRiwayatTable()" style="width:auto; padding:7px 10px;">
+      <button type="button" class="btn btn-secondary" onclick="loadRiwayat()">Muat Ulang</button>
+    </div>
+
+    <!-- FILTER & SORT BAR -->
+    <div class="filter-panel">
+      <div class="filter-field filter-field-search">
+        <label for="filterSearch">Cari No BA / Lokasi / Kegiatan</label>
+        <input type="text" id="filterSearch" placeholder="Ketik kata kunci pencarian..." oninput="renderRiwayatTable()">
+      </div>
+      <div class="filter-field">
+        <label for="filterUltg">Unit</label>
+        <select id="filterUltg" onchange="renderRiwayatTable()">
           <option value="">Semua Unit</option>
           <option value="UPT Madiun">UPT Madiun</option>
           <option value="ULTG MADIUN">ULTG MADIUN</option>
           <option value="ULTG BABAT">ULTG BABAT</option>
           <option value="ULTG KEDIRI">ULTG KEDIRI</option>
         </select>
-        <button type="button" class="btn btn-secondary" onclick="loadRiwayat()">Muat Ulang</button>
+      </div>
+      <div class="filter-field">
+        <label for="filterDateFrom">Dari Tanggal</label>
+        <input type="date" id="filterDateFrom" onchange="renderRiwayatTable()">
+      </div>
+      <div class="filter-field">
+        <label for="filterDateTo">Sampai Tanggal</label>
+        <input type="date" id="filterDateTo" onchange="renderRiwayatTable()">
+      </div>
+      <div class="filter-field">
+        <label for="sortSelect">Urutkan</label>
+        <select id="sortSelect" onchange="onSortSelectChange()">
+          <option value="default:asc">Terbaru (Default)</option>
+          <option value="tanggal:desc">Tanggal (Terbaru → Terlama)</option>
+          <option value="tanggal:asc">Tanggal (Terlama → Terbaru)</option>
+          <option value="nomor:asc">No BA (A → Z)</option>
+          <option value="nomor:desc">No BA (Z → A)</option>
+          <option value="ultg:asc">Unit (A → Z)</option>
+          <option value="lokasi:asc">Lokasi / GI (A → Z)</option>
+          <option value="jenis:asc">Jenis Kegiatan (A → Z)</option>
+          <option value="jumlahFoto:desc">Foto (Terbanyak)</option>
+          <option value="jumlahFoto:asc">Foto (Tersedikit)</option>
+        </select>
+      </div>
+      <div class="filter-reset-wrap">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetRiwayatFilter()" title="Reset semua filter & urutan">Reset</button>
       </div>
     </div>
 
@@ -873,12 +979,12 @@
       <table>
         <thead>
           <tr>
-            <th>No BA</th>
-            <th>Unit</th>
-            <th>Tanggal</th>
-            <th>Lokasi / GI</th>
-            <th>Jenis Kegiatan</th>
-            <th>Foto</th>
+            <th class="sortable" data-sort="nomor" onclick="toggleColumnSort('nomor')">No BA <span class="sort-indicator">⇅</span></th>
+            <th class="sortable" data-sort="ultg" onclick="toggleColumnSort('ultg')">Unit <span class="sort-indicator">⇅</span></th>
+            <th class="sortable" data-sort="tanggal" onclick="toggleColumnSort('tanggal')">Tanggal <span class="sort-indicator">⇅</span></th>
+            <th class="sortable" data-sort="lokasi" onclick="toggleColumnSort('lokasi')">Lokasi / GI <span class="sort-indicator">⇅</span></th>
+            <th class="sortable" data-sort="jenis" onclick="toggleColumnSort('jenis')">Jenis Kegiatan <span class="sort-indicator">⇅</span></th>
+            <th class="sortable" data-sort="jumlahFoto" onclick="toggleColumnSort('jumlahFoto')">Foto <span class="sort-indicator">⇅</span></th>
             <th>Aksi</th>
           </tr>
         </thead>
@@ -938,6 +1044,8 @@
 
   let riwayatCache = [];
   let riwayatLoaded = false;
+  let currentSortField = 'default';
+  let currentSortDir = 'asc';
   let masterUserCache = [];
   let unitListCache = ['UPT Madiun', 'ULTG Madiun', 'ULTG Babat', 'ULTG Kediri'];
   let signerCount = 0;
@@ -1973,6 +2081,96 @@
     }
   }
 
+  /* =========================================================
+     SORT & FILTER RIWAYAT BERITA ACARA
+     ========================================================= */
+  function parseTanggalSortable(dateStr) {
+    const raw = String(dateStr || '').trim();
+    if (!raw) return 0;
+    const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (ymd) {
+      return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])).getTime();
+    }
+    const dmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+    }
+    const parsed = new Date(raw).getTime();
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  function normalizeDateYmd(dateStr) {
+    const raw = String(dateStr || '').trim();
+    if (!raw) return '';
+    const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (ymd) {
+      return `${ymd[1]}-${String(ymd[2]).padStart(2, '0')}-${String(ymd[3]).padStart(2, '0')}`;
+    }
+    const dmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+    }
+    return raw;
+  }
+
+  function updateSortHeadersUI() {
+    document.querySelectorAll('th.sortable').forEach(th => {
+      const field = th.getAttribute('data-sort');
+      const indicator = th.querySelector('.sort-indicator');
+      th.classList.remove('sorted-asc', 'sorted-desc');
+      if (field === currentSortField) {
+        th.classList.add(currentSortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+        if (indicator) indicator.textContent = currentSortDir === 'asc' ? '▲' : '▼';
+      } else {
+        if (indicator) indicator.textContent = '⇅';
+      }
+    });
+
+    const sortSel = document.getElementById('sortSelect');
+    const comboVal = `${currentSortField}:${currentSortDir}`;
+    if (sortSel && Array.from(sortSel.options).some(o => o.value === comboVal)) {
+      sortSel.value = comboVal;
+    } else if (sortSel) {
+      sortSel.value = 'default:asc';
+    }
+  }
+
+  function toggleColumnSort(field) {
+    if (currentSortField === field) {
+      if (currentSortDir === 'asc') {
+        currentSortDir = 'desc';
+      } else {
+        currentSortField = 'default';
+        currentSortDir = 'asc';
+      }
+    } else {
+      currentSortField = field;
+      currentSortDir = field === 'tanggal' || field === 'jumlahFoto' ? 'desc' : 'asc';
+    }
+    updateSortHeadersUI();
+    renderRiwayatTable();
+  }
+
+  function onSortSelectChange() {
+    const val = document.getElementById('sortSelect').value || 'default:asc';
+    const [field, dir] = val.split(':');
+    currentSortField = field || 'default';
+    currentSortDir = dir || 'asc';
+    updateSortHeadersUI();
+    renderRiwayatTable();
+  }
+
+  function resetRiwayatFilter() {
+    document.getElementById('filterSearch').value = '';
+    document.getElementById('filterUltg').value = '';
+    document.getElementById('filterDateFrom').value = '';
+    document.getElementById('filterDateTo').value = '';
+    currentSortField = 'default';
+    currentSortDir = 'asc';
+    updateSortHeadersUI();
+    renderRiwayatTable();
+  }
+
   async function loadRiwayat() {
     const statusEl = document.getElementById('riwayatStatus');
     const bodyEl = document.getElementById('riwayatBody');
@@ -1986,7 +2184,7 @@
       if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat riwayat.');
       riwayatCache = Array.isArray(json.data) ? json.data : [];
       riwayatLoaded = true;
-      statusEl.textContent = `Total ${riwayatCache.length} data Berita Acara ditemukan.`;
+      updateSortHeadersUI();
       renderRiwayatTable();
     } catch (err) {
       statusEl.textContent = '';
@@ -2005,15 +2203,62 @@
   }
 
   function renderRiwayatTable() {
-    const filter = document.getElementById('filterUltg').value;
-    const filterKey = normalizeUnitKey(filter);
+    const searchQuery = String(document.getElementById('filterSearch').value || '').trim().toLowerCase();
+    const filterUnit = document.getElementById('filterUltg').value;
+    const filterUnitKey = normalizeUnitKey(filterUnit);
+    const dateFrom = String(document.getElementById('filterDateFrom').value || '').trim();
+    const dateTo = String(document.getElementById('filterDateTo').value || '').trim();
+    const statusEl = document.getElementById('riwayatStatus');
     const bodyEl = document.getElementById('riwayatBody');
-    const list = filterKey
-      ? riwayatCache.filter(item => normalizeUnitKey(item.ultg) === filterKey)
-      : riwayatCache;
+
+    let list = riwayatCache.filter(item => {
+      if (filterUnitKey && normalizeUnitKey(item.ultg) !== filterUnitKey) {
+        return false;
+      }
+
+      if (searchQuery) {
+        const haystack = [
+          item.nomor,
+          item.ultg,
+          item.tanggal,
+          item.lokasi,
+          item.jenis
+        ].map(v => String(v || '').toLowerCase()).join(' ');
+        if (!haystack.includes(searchQuery)) return false;
+      }
+
+      if (dateFrom || dateTo) {
+        const itemYmd = normalizeDateYmd(item.tanggal);
+        if (dateFrom && itemYmd < dateFrom) return false;
+        if (dateTo && itemYmd > dateTo) return false;
+      }
+
+      return true;
+    });
+
+    if (currentSortField !== 'default') {
+      const dirFactor = currentSortDir === 'asc' ? 1 : -1;
+      list = [...list].sort((a, b) => {
+        if (currentSortField === 'tanggal') {
+          return (parseTanggalSortable(a.tanggal) - parseTanggalSortable(b.tanggal)) * dirFactor;
+        }
+        if (currentSortField === 'jumlahFoto') {
+          return (Number(a.jumlahFoto || 0) - Number(b.jumlahFoto || 0)) * dirFactor;
+        }
+        const valA = String(a[currentSortField] || '').toLowerCase();
+        const valB = String(b[currentSortField] || '').toLowerCase();
+        return valA.localeCompare(valB, 'id', { numeric: true }) * dirFactor;
+      });
+    }
+
+    if (riwayatCache.length) {
+      statusEl.textContent = list.length === riwayatCache.length
+        ? `Total ${riwayatCache.length} data Berita Acara ditemukan.`
+        : `Menampilkan ${list.length} dari ${riwayatCache.length} data Berita Acara.`;
+    }
 
     if (!list.length) {
-      bodyEl.innerHTML = '<tr><td colspan="7">Tidak ada data Berita Acara.</td></tr>';
+      bodyEl.innerHTML = '<tr><td colspan="7">Tidak ada data Berita Acara yang sesuai dengan filter.</td></tr>';
       return;
     }
 
