@@ -23,43 +23,67 @@
       padding: 0;
       color: var(--text);
     }
+
+    /* HEADER & NAVIGASI MENYATU */
     header {
       background: var(--pln-blue);
       color: white;
-      padding: 14px 20px;
+      padding: 12px 20px 10px;
       text-align: center;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
     }
     header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.5px; }
-    header p { margin: 3px 0 0; font-size: 0.85rem; opacity: 0.92; }
+    header p { margin: 2px 0 10px; font-size: 0.85rem; opacity: 0.92; }
 
     .nav-bar {
-      max-width: 960px;
-      margin: 14px auto 0;
-      padding: 0 12px;
       display: flex;
-      gap: 10px;
+      justify-content: center;
+      gap: 8px;
       flex-wrap: wrap;
       align-items: center;
     }
     .nav-btn {
-      padding: 9px 16px;
-      border: 1px solid var(--pln-blue);
-      background: white;
-      color: var(--pln-blue);
+      padding: 7px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      color: white;
       border-radius: 6px;
       font-weight: 600;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
     }
     .nav-btn.active {
-      background: var(--pln-blue);
-      color: white;
+      background: white;
+      color: var(--pln-blue);
+      border-color: white;
+    }
+    .nav-badge {
+      background: rgba(255, 255, 255, 0.25);
+      color: inherit;
+      font-size: 0.74rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .nav-btn.active .nav-badge {
+      background: var(--pln-light);
+      color: var(--pln-blue);
     }
 
     .container {
       max-width: 960px;
-      margin: 12px auto 28px;
+      margin: 14px auto 28px;
       background: white;
       padding: 24px;
       border-radius: 10px;
@@ -107,6 +131,29 @@
     }
     textarea { min-height: 110px; resize: vertical; }
     .note { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+    .date-preview {
+      font-size: 0.8rem;
+      color: var(--pln-blue);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* BAR STATUS MASTERUSER + REFRESH */
+    .master-user-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+    .master-user-bar .note {
+      margin: 0;
+    }
 
     .autocomplete-wrap {
       position: relative;
@@ -293,9 +340,7 @@
       margin-bottom: 12px;
     }
 
-    /* =========================================================
-       PANEL FILTER & SORT RIWAYAT BA
-       ========================================================= */
+    /* PANEL FILTER & SORT RIWAYAT BA */
     .filter-panel {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -410,9 +455,7 @@
       flex-wrap: wrap;
     }
 
-    /* =========================================================
-       LOADING SCREEN OVERLAY MODERN
-       ========================================================= */
+    /* LOADING SCREEN OVERLAY MODERN */
     .loading-overlay {
       position: fixed;
       inset: 0;
@@ -490,9 +533,7 @@
       line-height: 1.4;
     }
 
-    /* =========================================================
-       MODAL KONFIRMASI & NOTIFIKASI MODERN
-       ========================================================= */
+    /* CUSTOM MODAL KONFIRMASI & ALERT */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -579,7 +620,7 @@
       font-size: 0.9rem;
     }
 
-    /* Lembaran dokumen BA (dipakai bersama oleh Detail & Hasil Cetak) */
+    /* Lembaran dokumen BA */
     .ba-doc-sheet {
       background: #ffffff;
       color: #000000;
@@ -835,14 +876,17 @@
 <body>
 
 <header>
-  <h1>PT PLN (PERSERO)</h1>
-  <p id="headerSubtitle">UPT Madiun</p>
+  <div class="header-inner">
+    <h1>PT PLN (PERSERO)</h1>
+    <p id="headerSubtitle">UPT Madiun</p>
+    <div class="nav-bar">
+      <button type="button" id="tabBuatBtn" class="nav-btn active" onclick="switchTab('buat')">Buat BA</button>
+      <button type="button" id="tabRiwayatBtn" class="nav-btn" onclick="switchTab('riwayat')">
+        Riwayat BA <span id="riwayatBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+    </div>
+  </div>
 </header>
-
-<div class="nav-bar">
-  <button type="button" id="tabBuatBtn" class="nav-btn active" onclick="switchTab('buat')">Buat BA</button>
-  <button type="button" id="tabRiwayatBtn" class="nav-btn" onclick="switchTab('riwayat')">Riwayat BA</button>
-</div>
 
 <div class="container">
   <!-- TAB 1: BUAT / EDIT BERITA ACARA -->
@@ -873,7 +917,8 @@
         </div>
         <div class="form-group">
           <label for="tanggal">Tanggal</label>
-          <input type="date" id="tanggal" required>
+          <input type="date" id="tanggal" required oninput="updateTanggalPreview()" onchange="updateTanggalPreview()">
+          <div id="tanggalPreview" class="date-preview">-</div>
         </div>
       </div>
 
@@ -899,7 +944,10 @@
       </div>
 
       <h2>Penandatangan</h2>
-      <div id="masterUserStatus" class="note" style="margin-bottom:10px;">Memuat daftar pegawai dari MasterUser...</div>
+      <div class="master-user-bar">
+        <div id="masterUserStatus" class="note">Memuat daftar pegawai...</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="loadMasterUser()">Refresh Pegawai</button>
+      </div>
       <div id="signersContainer"></div>
       <button type="button" class="btn btn-secondary" onclick="addSigner()">+ Tambah Penandatangan</button>
 
@@ -1054,7 +1102,7 @@
   let loadingCounter = 0;
 
   /* =========================================================
-     HELPER FORMAT HARI/TANGGAL INDONESIA
+     HELPER FORMAT HARI/TANGGAL INDONESIA & PREVIEW
      ========================================================= */
   function formatHariTanggalIndo(dateStr) {
     const raw = String(dateStr || '').trim();
@@ -1087,6 +1135,25 @@
     const tahun = dateObj.getFullYear();
 
     return `${hari}, ${tgl} ${bulan} ${tahun}`;
+  }
+
+  function updateTanggalPreview() {
+    const val = document.getElementById('tanggal').value;
+    const previewEl = document.getElementById('tanggalPreview');
+    if (previewEl) {
+      previewEl.textContent = val ? formatHariTanggalIndo(val) : '-';
+    }
+  }
+
+  function updateRiwayatBadge() {
+    const badge = document.getElementById('riwayatBadge');
+    if (!badge) return;
+    if (riwayatLoaded || riwayatCache.length > 0) {
+      badge.textContent = String(riwayatCache.length);
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
   }
 
   /* =========================================================
@@ -1239,6 +1306,7 @@
   }
 
   document.getElementById('tanggal').valueAsDate = new Date();
+  updateTanggalPreview();
   syncUnitHiddenFromControls();
   updateHeaderUltg();
 
@@ -1361,10 +1429,10 @@
   function updateMasterUserStatusText() {
     const statusEl = document.getElementById('masterUserStatus');
     if (!masterUserCache.length) {
-      statusEl.textContent = 'Data MasterUser belum tersedia. Ketik nama dan jabatan secara manual jika diperlukan.';
+      statusEl.textContent = 'MasterUser kosong. Ketik nama & jabatan manual.';
       return;
     }
-    statusEl.textContent = `Tersedia ${masterUserCache.length} nama pegawai dari seluruh unit. Ketik awalan nama (misal: A) untuk memunculkan pilihan di bawah.`;
+    statusEl.textContent = `${masterUserCache.length} pegawai tersedia. Ketik awalan nama untuk memilih.`;
   }
 
   function updateHeaderUltg() {
@@ -1575,7 +1643,7 @@
       updateMasterUserStatusText();
       syncExistingSignersWithMasterUser();
     } catch (err) {
-      statusEl.textContent = `MasterUser belum dapat dimuat (${err.message}). Anda tetap bisa mengetik nama secara manual.`;
+      statusEl.textContent = `MasterUser gagal dimuat (${err.message}). Ketik manual tetap bisa dipakai.`;
     } finally {
       hideLoading();
     }
@@ -1839,6 +1907,7 @@
 
     setUnitValue(detailObj.ultg || 'UPT Madiun');
     document.getElementById('tanggal').value = detailObj.tanggal || '';
+    updateTanggalPreview();
     document.getElementById('lokasi').value = detailObj.lokasi || '';
     document.getElementById('jenis').value = detailObj.jenis || '';
 
@@ -2068,6 +2137,7 @@
 
     document.getElementById('baForm').reset();
     document.getElementById('tanggal').valueAsDate = new Date();
+    updateTanggalPreview();
     setUnitValue('UPT Madiun');
     updateHeaderUltg();
     document.getElementById('signersContainer').innerHTML = '';
@@ -2184,6 +2254,7 @@
       if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat riwayat.');
       riwayatCache = Array.isArray(json.data) ? json.data : [];
       riwayatLoaded = true;
+      updateRiwayatBadge();
       updateSortHeadersUI();
       renderRiwayatTable();
     } catch (err) {
