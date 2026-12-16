@@ -959,7 +959,20 @@
 
       <div class="form-group">
         <label for="lokasi">Lokasi / Gardu Induk</label>
-        <input type="text" id="lokasi" placeholder="Contoh: GI Madiun" required oninput="scheduleDraftSave()">
+        <div class="autocomplete-wrap">
+          <input
+            type="text"
+            id="lokasi"
+            placeholder="Contoh: GI Madiun (ketik untuk cari dari MasterGI)"
+            autocomplete="off"
+            required
+            onfocus="closeAllSignerSuggestions(null); renderLokasiSuggestions(this.value)"
+            oninput="onLokasiInput()"
+            onkeydown="onLokasiKeyDown(event)"
+          >
+          <div class="autocomplete-list" id="lokasiAcList"></div>
+        </div>
+        <div id="masterGiStatus" class="note">Loading Data...</div>
       </div>
 
       <div class="form-group">
@@ -1138,6 +1151,7 @@
   let currentSortField = 'default';
   let currentSortDir = 'asc';
   let masterUserCache = [];
+  let masterGiCache = [];
   let unitListCache = ['UPT Madiun', 'ULTG Madiun', 'ULTG Babat', 'ULTG Kediri'];
   let signerCount = 0;
   let activeDetailData = null;
@@ -1258,9 +1272,7 @@
         const mm = String(now.getMinutes()).padStart(2, '0');
         indicator.textContent = `Draf tersimpan otomatis (${hh}:${mm})`;
       }
-    } catch (e) {
-      // Abaikan jika localStorage diblokir browser
-    }
+    } catch (e) {}
   }
 
   function clearDraftStorage() {
@@ -1631,6 +1643,123 @@
     return `${escapeHtml(before)}<mark>${escapeHtml(match)}</mark>${escapeHtml(after)}`;
   }
 
+  /* =========================================================
+     AUTOCOMPLETE LOKASI / GARDU INDUK DARI SHEET MASTERGI
+     ========================================================= */
+  async function loadMasterGI() {
+    const statusEl = document.getElementById('masterGiStatus');
+    if (statusEl) statusEl.textContent = 'Loading Data...';
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=mastergi`);
+      const json = await res.json();
+      if (!json.sukses) throw new Error(json.pesan || 'Gagal memuat MasterGI.');
+
+      masterGiCache = Array.isArray(json.data)
+        ? json.data
+            .map(item => ({
+              upt: String(item.upt || '').trim(),
+              ultg: String(item.ultg || '').trim(),
+              nama: String(item.nama || '').trim()
+            }))
+            .filter(item => item.nama)
+        : [];
+
+      if (statusEl) {
+        statusEl.textContent = masterGiCache.length
+          ? `${masterGiCache.length} GI tersedia dari MasterGI. Ketik huruf untuk mencari atau tulis manual.`
+          : 'MasterGI kosong. Ketik lokasi secara manual.';
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = `MasterGI gagal dimuat (${err.message}). Ketik manual tetap bisa dipakai.`;
+      }
+    }
+  }
+
+  function getMatchingGI(queryText) {
+    const q = String(queryText || '').trim().toLowerCase();
+    if (!q) return masterGiCache;
+    return masterGiCache.filter(g =>
+      g.nama.toLowerCase().includes(q) ||
+      g.ultg.toLowerCase().includes(q) ||
+      g.upt.toLowerCase().includes(q)
+    );
+  }
+
+  function renderLokasiSuggestions(queryText = null) {
+    const inputEl = document.getElementById('lokasi');
+    const listEl = document.getElementById('lokasiAcList');
+    if (!inputEl || !listEl) return;
+
+    const currentQuery = queryText !== null ? queryText : inputEl.value;
+    const matches = getMatchingGI(currentQuery);
+
+    if (!matches.length) {
+      listEl.innerHTML = `<div class="autocomplete-empty">Tidak ada GI yang cocok di MasterGI. Ketikan manual tetap bisa dipakai.</div>`;
+      listEl.classList.add('open');
+      return;
+    }
+
+    listEl.innerHTML = matches.map((g, idx) => `
+      <div class="autocomplete-item ${idx === 0 ? 'active' : ''}" data-nama="${escapeAttr(g.nama)}" onmousedown="selectLokasiSuggestion(this)">
+        <span class="autocomplete-nama">${highlightMatch(g.nama, currentQuery)}</span>
+        <span class="autocomplete-jabatan">${escapeHtml([g.ultg, g.upt].filter(Boolean).join(' • ') || '-')}</span>
+      </div>
+    `).join('');
+    listEl.classList.add('open');
+  }
+
+  function closeLokasiSuggestions() {
+    const listEl = document.getElementById('lokasiAcList');
+    if (listEl) listEl.classList.remove('open');
+  }
+
+  function selectLokasiSuggestion(itemEl) {
+    const inputEl = document.getElementById('lokasi');
+    if (!inputEl || !itemEl) return;
+    inputEl.value = itemEl.getAttribute('data-nama') || '';
+    closeLokasiSuggestions();
+    scheduleDraftSave();
+  }
+
+  function onLokasiInput() {
+    renderLokasiSuggestions(document.getElementById('lokasi').value);
+    scheduleDraftSave();
+  }
+
+  function onLokasiKeyDown(event) {
+    const listEl = document.getElementById('lokasiAcList');
+    if (!listEl || !listEl.classList.contains('open')) return;
+
+    const items = Array.from(listEl.querySelectorAll('.autocomplete-item'));
+    if (!items.length) return;
+
+    let activeIdx = items.findIndex(el => el.classList.contains('active'));
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      activeIdx = (activeIdx + 1) % items.length;
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIdx = (activeIdx - 1 + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      const chosen = items[activeIdx >= 0 ? activeIdx : 0];
+      if (chosen) {
+        event.preventDefault();
+        selectLokasiSuggestion(chosen);
+      }
+    } else if (event.key === 'Escape') {
+      closeLokasiSuggestions();
+    }
+  }
+
+  /* =========================================================
+     AUTOCOMPLETE PENANDATANGAN DARI SHEET MASTERUSER
+     ========================================================= */
   function getMatchingUsers(queryText) {
     const pool = masterUserCache;
     const q = String(queryText || '').trim().toLowerCase();
@@ -1828,7 +1957,7 @@
         <div class="form-group">
           <label>Nama</label>
           <div class="autocomplete-wrap">
-            <input type="text" class="sig-nama" value="${escapeHtml(initNama)}" placeholder="Ketik huruf awal nama (misal: A)..." autocomplete="off" onfocus="closeAllSignerSuggestions(${id}); renderSignerSuggestions(${id}, this.value)" oninput="onSignerNamaInput(${id})" onkeydown="onSignerNamaKeyDown(${id}, event)" required>
+            <input type="text" class="sig-nama" value="${escapeHtml(initNama)}" placeholder="Ketik huruf awal nama (misal: A)..." autocomplete="off" onfocus="closeAllSignerSuggestions(${id}); closeLokasiSuggestions(); renderSignerSuggestions(${id}, this.value)" oninput="onSignerNamaInput(${id})" onkeydown="onSignerNamaKeyDown(${id}, event)" required>
             <div class="autocomplete-list" id="acList-${id}"></div>
           </div>
           <div class="note">Ketik nama untuk memunculkan daftar di bawah, lalu klik nama.</div>
@@ -1865,6 +1994,7 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.autocomplete-wrap')) {
       closeAllSignerSuggestions(null);
+      closeLokasiSuggestions();
     }
   });
 
@@ -2252,7 +2382,6 @@
       return;
     }
 
-    // Validasi konfirmasi jika ada tanda tangan yang masih kosong
     const penandatanganTanpaTtd = [];
     document.querySelectorAll('.signer-card').forEach((card, idx) => {
       const nama = card.querySelector('.sig-nama').value.trim() || `Penandatangan ${idx + 1}`;
@@ -2902,8 +3031,8 @@
     addSigner();
   }
 
-  // Langsung load MasterUser & Riwayat BA bersamaan saat halaman dibuka
-  Promise.all([loadMasterUser(), loadRiwayat()]);
+  // Langsung load MasterUser, MasterGI & Riwayat BA bersamaan saat halaman dibuka
+  Promise.all([loadMasterUser(), loadMasterGI(), loadRiwayat()]);
 </script>
 </body>
 </html>
