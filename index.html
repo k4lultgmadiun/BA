@@ -513,7 +513,7 @@
       background: #ffffff;
       border-radius: 16px;
       padding: 28px 32px;
-      max-width: 340px;
+      max-width: 300px;
       width: 100%;
       text-align: center;
       box-shadow: 0 20px 35px -10px rgba(0, 59, 115, 0.28);
@@ -528,7 +528,7 @@
       position: relative;
       width: 58px;
       height: 58px;
-      margin: 0 auto 16px;
+      margin: 0 auto 14px;
     }
     .spinner-ring-outer {
       position: absolute;
@@ -558,13 +558,7 @@
       font-size: 1.05rem;
       font-weight: 700;
       color: var(--pln-blue);
-      margin: 0 0 6px;
-    }
-    .loading-subtitle {
-      font-size: 0.86rem;
-      color: #475569;
       margin: 0;
-      line-height: 1.4;
     }
 
     /* CUSTOM MODAL KONFIRMASI & ALERT */
@@ -986,7 +980,7 @@
 
       <h2>Penandatangan</h2>
       <div class="master-user-bar">
-        <div id="masterUserStatus" class="note">Memuat daftar pegawai...</div>
+        <div id="masterUserStatus" class="note">Loading Data...</div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="loadMasterUser()">Refresh Pegawai</button>
       </div>
       <div id="signersContainer"></div>
@@ -1086,7 +1080,7 @@
           </tr>
         </thead>
         <tbody id="riwayatBody">
-          <tr><td colspan="7">Belum ada data dimuat.</td></tr>
+          <tr><td colspan="7">Loading Data...</td></tr>
         </tbody>
       </table>
     </div>
@@ -1113,8 +1107,7 @@
       <div class="spinner-ring-outer"></div>
       <div class="spinner-ring-inner"></div>
     </div>
-    <h3 id="loadingTitle" class="loading-title">Memproses Data...</h3>
-    <p id="loadingSubtitle" class="loading-subtitle">Mohon tunggu sebentar, sedang menghubungkan ke server...</p>
+    <h3 id="loadingTitle" class="loading-title">Loading Data</h3>
   </div>
 </div>
 
@@ -1338,16 +1331,10 @@
   /* =========================================================
      HELPER LOADING SCREEN & CUSTOM MODAL
      ========================================================= */
-  function showLoading(title = 'Memproses Data...', subtitle = 'Mohon tunggu sebentar...') {
+  function showLoading() {
     loadingCounter++;
-    document.getElementById('loadingTitle').textContent = title;
-    document.getElementById('loadingSubtitle').textContent = subtitle;
+    document.getElementById('loadingTitle').textContent = 'Loading Data';
     document.getElementById('globalLoading').classList.add('show');
-  }
-
-  function updateLoadingText(title, subtitle) {
-    if (title) document.getElementById('loadingTitle').textContent = title;
-    if (subtitle) document.getElementById('loadingSubtitle').textContent = subtitle;
   }
 
   function hideLoading(force = false) {
@@ -1785,8 +1772,8 @@
 
   async function loadMasterUser() {
     const statusEl = document.getElementById('masterUserStatus');
-    statusEl.textContent = 'Memuat data MasterUser...';
-    showLoading('Memuat Data Pegawai', 'Mengambil daftar penandatangan dari MasterUser...');
+    statusEl.textContent = 'Loading Data...';
+    showLoading();
     try {
       const res = await fetch(`${SCRIPT_URL}?action=masteruser`);
       const json = await res.json();
@@ -2241,7 +2228,6 @@
   document.getElementById('baForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    // Cegah duplikasi klik ganda saat sedang proses simpan
     if (isSubmitting) return;
 
     syncUnitHiddenFromControls();
@@ -2266,6 +2252,29 @@
       return;
     }
 
+    // Validasi konfirmasi jika ada tanda tangan yang masih kosong
+    const penandatanganTanpaTtd = [];
+    document.querySelectorAll('.signer-card').forEach((card, idx) => {
+      const nama = card.querySelector('.sig-nama').value.trim() || `Penandatangan ${idx + 1}`;
+      const canvas = card.querySelector('canvas');
+      const existingId = card.querySelector('.sig-existing-id') ? card.querySelector('.sig-existing-id').value.trim() : '';
+      const hasNewCanvas = !isCanvasBlank(canvas);
+      if (!hasNewCanvas && !existingId) {
+        penandatanganTanpaTtd.push(nama);
+      }
+    });
+
+    if (penandatanganTanpaTtd.length > 0) {
+      const tetapSimpan = await showConfirmDialog({
+        title: 'Tanda Tangan Belum Lengkap',
+        message: `Tanda tangan berikut masih kosong:\n- ${penandatanganTanpaTtd.join('\n- ')}\n\nApakah Anda tetap ingin menyimpan Berita Acara tanpa tanda tangan tersebut?`,
+        confirmText: 'Tetap Simpan',
+        cancelText: 'Lengkapi Dulu',
+        type: 'warning'
+      });
+      if (!tetapSimpan) return;
+    }
+
     isSubmitting = true;
     const btn = document.getElementById('submitBtn');
     const statusMsg = document.getElementById('statusMsg');
@@ -2273,15 +2282,10 @@
     const isEdit = Number.isInteger(editRowVal) && editRowVal >= 2;
 
     btn.disabled = true;
-    btn.textContent = isEdit ? 'Menyimpan Perubahan...' : 'Mengompres & Menyimpan...';
+    btn.textContent = isEdit ? 'Menyimpan Perubahan...' : 'Menyimpan...';
     statusMsg.style.display = 'none';
 
-    showLoading(
-      isEdit ? 'Menyimpan Perubahan BA' : 'Menyimpan Berita Acara',
-      newPhotosState.length > 0
-        ? `Mengompres ${newPhotosState.length} foto & mengunggah ke Google Drive...`
-        : 'Mengirim data & tanda tangan ke Google Sheets...'
-    );
+    showLoading();
 
     try {
       const ttd = [];
@@ -2309,18 +2313,9 @@
       }));
 
       for (let i = 0; i < newPhotosState.length; i++) {
-        updateLoadingText(
-          isEdit ? 'Menyimpan Perubahan BA' : 'Menyimpan Berita Acara',
-          `Mengompres foto ${i + 1} dari ${newPhotosState.length}...`
-        );
         const compressed = await compressImage(newPhotosState[i].file);
         foto.push({ data: compressed, nama: newPhotosState[i].nama });
       }
-
-      updateLoadingText(
-        isEdit ? 'Menyimpan Perubahan BA' : 'Menyimpan Berita Acara',
-        'Menyimpan data ke Google Sheets & Google Drive...'
-      );
 
       const kalimatPenutup = 'Demikian berita acara ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.';
       const uraianInput = document.getElementById('uraian').value.trim();
@@ -2376,6 +2371,7 @@
           type: 'success'
         });
 
+        await loadRiwayat();
         if (isEdit) {
           switchTab('riwayat');
         }
@@ -2521,10 +2517,10 @@
   async function loadRiwayat() {
     const statusEl = document.getElementById('riwayatStatus');
     const bodyEl = document.getElementById('riwayatBody');
-    statusEl.textContent = 'Memuat data riwayat dari Google Sheets...';
-    bodyEl.innerHTML = '<tr><td colspan="7">Memuat data...</td></tr>';
+    statusEl.textContent = 'Loading Data...';
+    bodyEl.innerHTML = '<tr><td colspan="7">Loading Data...</td></tr>';
 
-    showLoading('Memuat Riwayat BA', 'Mengambil daftar Berita Acara dari Google Sheets...');
+    showLoading();
     try {
       const res = await fetch(`${SCRIPT_URL}?action=list`);
       const json = await res.json();
@@ -2603,6 +2599,8 @@
       statusEl.textContent = list.length === riwayatCache.length
         ? `Total ${riwayatCache.length} data Berita Acara ditemukan.`
         : `Menampilkan ${list.length} dari ${riwayatCache.length} data Berita Acara.`;
+    } else if (riwayatLoaded) {
+      statusEl.textContent = 'Belum ada data Berita Acara.';
     }
 
     if (!list.length) {
@@ -2644,11 +2642,11 @@
     const title = document.getElementById('detailTitle');
     const content = document.getElementById('detailContent');
     box.style.display = 'block';
-    title.textContent = 'Memuat Detail BA...';
-    content.innerHTML = 'Mengambil data & lampiran dari Google Drive...';
+    title.textContent = 'Loading Data...';
+    content.innerHTML = 'Loading Data...';
     activeDetailData = null;
 
-    showLoading('Membuka Pratinjau BA', 'Mengambil data, tanda tangan & foto dari Google Drive...');
+    showLoading();
     try {
       const d = await fetchDetailByRow(row);
       activeDetailData = d;
@@ -2670,7 +2668,7 @@
   }
 
   async function mulaiEditDariBaris(row) {
-    showLoading('Menyiapkan Form Edit', 'Mengambil data Berita Acara & lampiran lama dari Drive...');
+    showLoading();
     try {
       const d = await fetchDetailByRow(row);
       enterEditMode(d);
@@ -2801,12 +2799,11 @@
   }
 
   async function cetakDariBaris(row) {
-    showLoading('Menyiapkan Dokumen Cetak', 'Mengunduh data, tanda tangan & foto dokumentasi...');
+    showLoading();
     try {
       const d = await fetchDetailByRow(row);
       activeDetailData = d;
       renderPrintDocument(d);
-      updateLoadingText('Menyiapkan Dokumen Cetak', 'Memuat gambar agar siap dicetak...');
       await waitForPrintImages(document.getElementById('printArea'));
       hideLoading(true);
       window.print();
@@ -2822,7 +2819,7 @@
 
   async function cetakDetailAktif() {
     if (!activeDetailData) return;
-    showLoading('Menyiapkan Dokumen Cetak', 'Memuat gambar agar siap dicetak...');
+    showLoading();
     try {
       renderPrintDocument(activeDetailData);
       await waitForPrintImages(document.getElementById('printArea'));
@@ -2845,7 +2842,7 @@
 
     if (!yakin) return;
 
-    showLoading('Menghapus Berita Acara', `Menghapus ${label} dari Google Sheets & Drive...`);
+    showLoading();
     try {
       const res = await postToGas({ action: 'hapus', row: Number(row) });
       if (!res.sukses) throw new Error(res.pesan || 'Gagal menghapus data.');
@@ -2904,7 +2901,9 @@
     addSigner();
     addSigner();
   }
-  loadMasterUser();
+
+  // Langsung load MasterUser & Riwayat BA bersamaan saat halaman dibuka
+  Promise.all([loadMasterUser(), loadRiwayat()]);
 </script>
 </body>
 </html>
